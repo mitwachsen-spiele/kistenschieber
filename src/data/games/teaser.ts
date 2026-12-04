@@ -14,7 +14,7 @@ export interface Chapter {
 
 export const CHAPTERS: readonly Chapter[] = [
   { n: 1, title: 'Am Kai', from: 1, to: 12, boxes: '2 bis 3 Kisten' },
-  { n: 2, title: 'Im Speicher', from: 13, to: 24, boxes: '3 bis 4 Kisten' },
+  { n: 2, title: 'Im Speicher', from: 13, to: 24, boxes: '3 bis 5 Kisten' },
 ];
 
 /** Überschrift, Pille und Notiz des Ausblicks auf die Level, die noch fehlen (Levelwahl) */
@@ -39,10 +39,14 @@ export const remaining = (chapters: readonly Chapter[], count: number): Chapter[
 /** Geschütztes Leerzeichen: Kapitelname und Spanne brechen nicht mitten durch */
 const keep = (text: string): string => text.replaceAll(' ', ' ');
 
-/** Kurzfassung für den Startbildschirm: die Kapitel und alle Level darin, jedes Stück ohne Umbruch in sich */
+/**
+ * Kurzfassung für den Startbildschirm: die Kapitel und alle Level darin, jedes Stück ohne Umbruch in sich. Ein
+ * Kapitel mit Nummer und Namen, mehrere nur mit Namen, damit die Zeile auf dem Handy nicht zweimal umbricht
+ */
 export function teaserLine(chapters: readonly Chapter[]): string {
   const first = chapters[0];
   const last = chapters.at(-1);
   if (!first || !last) return '';
-  return `${chapters.map((c) => keep(chapterName(c))).join(' und ')}, ${keep(`Level ${first.from} bis ${last.to}`)}`;
+  const names = chapters.length === 1 ? [chapterName(first)] : chapters.map((c) => c.title);
+  return `${names.map(keep).join(' und ')}, ${keep(`Level ${first.from} bis ${last.to}`)}`;
 }

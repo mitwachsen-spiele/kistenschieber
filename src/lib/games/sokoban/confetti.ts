@@ -1,6 +1,6 @@
 // Konfetti beim Sieg, rein: Teilchen werfen und bewegen. Eigene Datei, weil nur der nachgeladene Teil `ks-menu` sie
 // braucht (der Kern zeichnet die Teilchen nur). Zeit und Zufall kommen als Parameter, die Farben vom Aufrufer.
-import type { Level } from './level';
+import { type Level, SUNK } from './level';
 import type { Particle } from './scene';
 
 export const CONFETTI_PER_BOX = 18;
@@ -10,7 +10,7 @@ export const GRAVITY = 6;
 const xy = (L: Pick<Level, 'W'>, k: number): [c: number, r: number] => [k % L.W, Math.floor(k / L.W)];
 
 /**
- * Konfetti beim Sieg: je Kiste 18 Teilchen ab der Kistenmitte in Höhe 0,9, Richtung und Tempo zufällig, Farben
+ * Konfetti beim Sieg: je Kiste (eingesackte nicht) 18 Teilchen ab der Kistenmitte in Höhe 0,9, Richtung und Tempo zufällig, Farben
  * reihum. Der Aufrufer lässt es bei weniger Bewegung und nach vorgespielter Lösung weg.
  */
 export function confetti(
@@ -22,6 +22,7 @@ export function confetti(
 ): Particle[] {
   const out: Particle[] = [];
   for (const b of boxes) {
+    if (b === SUNK) continue;
     const [c, r] = xy(L, b);
     for (let k = 0; k < CONFETTI_PER_BOX; k++) {
       const ang = random() * Math.PI * 2;

@@ -72,7 +72,7 @@ describe('Sieg-Text', () => {
       'Geschafft! 42 Züge, kürzer geht es nicht. Kapitel 1 „Am Kai“ ist geschafft.',
     );
     expect(chapterDone(11)).toBe('');
-    expect(chapterDone(24)).toBe(' Kapitel 2 „Im Speicher“ ist geschafft.');
+    expect(chapterDone(24)).toBe(' Kapitel 2 „Im Speicher“ ist geschafft. Weitere Level folgen.');
   });
 });
 
@@ -85,6 +85,8 @@ describe('Schild', () => {
     const keys: (keyof typeof SIGN)[] = [
       'blocked',
       'gate',
+      'door',
+      'luke',
       'stuck',
       'unsolvable',
       'atStart',
@@ -99,6 +101,8 @@ describe('Schild', () => {
     for (const k of keys) expect(signText(k, lesson(1), 0)).toBe(SIGN[k]);
     expect(SIGN.atStart).toBe('Ganz am Anfang, weiter zurück geht es nicht.');
     expect(SIGN.gate).toBe('Die Schranke ist zu. Sie geht auf, solange eine Kiste auf dem Schalter steht.');
+    expect(SIGN.door).toBe('Das Tor ist zu. Es geht auf, wenn alle Luken voll sind.');
+    expect(SIGN.luke).toBe('In die offene Luke kann Frauke nicht treten. Schieb eine Kiste hinein.');
     expect(SIGN.unsolvable).toBe('So geht es nicht mehr auf. Mit „Zug zurück“ ein paar Schritte zurück.');
     expect(SIGN.stuck).toBe('Diese Kiste kommt hier nicht mehr weg. Mit „Zug zurück“ geht es weiter.');
     expect(Object.values(SIGN)).not.toContain('Die Kiste steht.');
@@ -165,6 +169,8 @@ describe('Startbildschirm und Lektionskarten', () => {
     expect(cardTag(1, 9)).toBe('1 Kiste, kürzester Weg 9 Züge');
     expect(cardTag(4, 83)).toBe('4 Kisten, kürzester Weg 83 Züge');
     expect(cardTag(2, 34, 'schranke')).toBe('2 Kisten mit Schranke, kürzester Weg 34 Züge');
+    expect(cardTag(2, 21, 'luke')).toBe('2 Kisten mit Luke, kürzester Weg 21 Züge');
+    expect(cardTag(5, 61, 'beides')).toBe('5 Kisten mit Schranke und Luke, kürzester Weg 61 Züge');
   });
 });
 

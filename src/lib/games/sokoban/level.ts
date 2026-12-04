@@ -1,6 +1,8 @@
 // Sokoban-Level: XSB lesen, Nachbarn, begehbare Felder und Felder, auf denen eine Kiste noch ein Ziel erreicht; dazu
 // Schalter und Schranke (ab Level 7): Steht eine Kiste auf einem Schalter, ist die Schranke offen, sonst ist sie für
-// Figur und Kiste eine Mauer. Frauke ist für den Schalter zu leicht. Rein und browser-sicher. Gitter-Index
+// Figur und Kiste eine Mauer. Frauke ist für den Schalter zu leicht. Bodenluke und Tor (ab Level 14): Eine Kiste, die in
+// eine offene Luke geschoben wird, sackt ein (ihr Feld wird SUNK) und die Luke ist voll, also Boden; in eine offene Luke
+// tritt Frauke nicht. Sind alle Luken voll, ist das Tor offen, für immer. Rein und browser-sicher. Gitter-Index
 // k = r * W + c; Richtungen als [dr, dc].
 
 /** Eine Richtung als [Zeilenschritt, Spaltenschritt] */
@@ -48,9 +50,16 @@ export interface Level {
   readonly plates: ReadonlySet<number>;
   /** Schranken (T): zu, solange auf keinem Schalter eine Kiste steht */
   readonly gates: ReadonlySet<number>;
-  /** Kisten mehr als Ziele (etwa die für den Schalter); dann muss nicht jede Kiste auf ein Ziel */
+  /** Bodenluken (v): Eine Kiste darin sackt ein und füllt sie */
+  readonly sinks: ReadonlySet<number>;
+  /** Tore (D): zu, bis alle Luken voll sind */
+  readonly doors: ReadonlySet<number>;
+  /** Kisten mehr als Ziele und Luken (etwa die für den Schalter); dann muss nicht jede Kiste auf ein Ziel */
   readonly spare: number;
 }
+
+/** Feld einer eingesackten Kiste: Sie ist weg, ihre ID bleibt */
+export const SUNK = -1;
 
 /** Nachbar von k, n Schritte in Richtung d; -1 außerhalb des Rechtecks */
 export function nb(L: Pick<Level, 'W' | 'H'>, k: number, [dr, dc]: Dir, n = 1): number {
@@ -60,7 +69,8 @@ export function nb(L: Pick<Level, 'W' | 'H'>, k: number, [dr, dc]: Dir, n = 1): 
 }
 
 /**
- * XSB: # Wand, . Ziel, $ Kiste, * Kiste auf Ziel, @ Figur, + Figur auf Ziel, _ Schalter, T Schranke, Leerzeichen.
+ * XSB: # Wand, . Ziel, $ Kiste, * Kiste auf Ziel, @ Figur, + Figur auf Ziel, _ Schalter, T Schranke, v Bodenluke,
+ * D Tor, Leerzeichen.
  * Breite = längste Zeile
  */
 export function parseLevel(xsb: string): Level {
@@ -72,6 +82,8 @@ export function parseLevel(xsb: string): Level {
   const boxes: number[] = [];
   const plates = new Set<number>();
   const gates = new Set<number>();
+  const sinks = new Set<number>();
+  const doors = new Set<number>();
   let player = -1;
   rows.forEach((row, r) => {
     for (let c = 0; c < W; c++) {
@@ -83,6 +95,8 @@ export function parseLevel(xsb: string): Level {
       if ('@+'.includes(ch)) player = k;
       if (ch === '_') plates.add(k);
       if (ch === 'T') gates.add(k);
+      if (ch === 'v') sinks.add(k);
+      if (ch === 'D') doors.add(k);
     }
   });
   if (player < 0) throw new Error('Level ohne Figur (@ oder +)');
@@ -98,12 +112,13 @@ export function parseLevel(xsb: string): Level {
       }
     }
   }
-  const live = pullFrom(size, inside, goals);
-  return { W, H, walls, goals, boxes, player, inside, live, plates, gates, spare: boxes.length - goals.size };
+  const live = pullFrom(size, inside, new Set([...goals, ...sinks]));
+  const spare = boxes.length - goals.size - sinks.size;
+  return { W, H, walls, goals, boxes, player, inside, live, plates, gates, sinks, doors, spare };
 }
 
 /**
- * Rückwärts ziehen: Von k aus kann eine Kiste auf b = nb(k, d) nach k geschoben werden, wenn die Figur auf
+ * Rückwärts ziehen (von Zielen und Luken): Von k aus kann eine Kiste auf b = nb(k, d) nach k geschoben werden, wenn die Figur auf
  * p = nb(k, d, 2) steht und b und p begehbar sind. Liefert die Felder, die so ein Ziel erreichen.
  */
 function pullFrom(size: Pick<Level, 'W' | 'H'>, inside: ReadonlySet<number>, goals: ReadonlySet<number>): Set<number> {
@@ -128,14 +143,35 @@ export function gateOpen(L: Pick<Level, 'plates'>, boxes: ReadonlySet<number>): 
   return false;
 }
 
+/** Ist das Tor offen? Ja, sobald alle Luken voll sind */
+export const doorOpen = (L: Pick<Level, 'sinks'>, filled: readonly number[]): boolean =>
+  L.sinks.size > 0 && filled.length >= L.sinks.size;
+
+/** Ist k eine Luke, die noch offen (leer) ist? */
+export const openSink = (L: Pick<Level, 'sinks'>, filled: readonly number[], k: number): boolean =>
+  L.sinks.has(k) && !filled.includes(k);
+
+type Elements = Pick<Level, 'plates' | 'gates' | 'sinks' | 'doors'>;
+
 /**
- * Was Figur und geschobener Kiste im Weg steht: die Kisten und jede geschlossene Schranke. Ohne Schranke oder bei
- * offener Schranke dieselbe Menge
+ * Was der Figur im Weg steht: die Kisten, jede geschlossene Schranke, jedes geschlossene Tor und jede offene Luke.
+ * Ohne Element dieselbe Menge
  */
-export function blockers(L: Pick<Level, 'plates' | 'gates'>, boxes: ReadonlySet<number>): ReadonlySet<number> {
-  if (!L.gates.size || gateOpen(L, boxes)) return boxes;
-  return new Set([...boxes, ...L.gates]);
+export function blockers(L: Elements, boxes: ReadonlySet<number>, filled: readonly number[] = []): ReadonlySet<number> {
+  const gates = L.gates.size > 0 && !gateOpen(L, boxes);
+  const doors = L.doors.size > 0 && !doorOpen(L, filled);
+  const sinks = filled.length < L.sinks.size;
+  if (!gates && !doors && !sinks) return boxes;
+  const out = new Set(boxes);
+  if (gates) for (const k of L.gates) out.add(k);
+  if (doors) for (const k of L.doors) out.add(k);
+  for (const k of L.sinks) if (!filled.includes(k)) out.add(k);
+  return out;
 }
+
+/** Kann keine Kiste auf k geschoben werden? Kiste, geschlossene Schranke oder geschlossenes Tor; eine offene Luke geht */
+export const pushBlocked = (L: Elements, boxes: ReadonlySet<number>, filled: readonly number[], k: number): boolean =>
+  boxes.has(k) || (L.gates.has(k) && !gateOpen(L, boxes)) || (L.doors.has(k) && !doorOpen(L, filled));
 
 /** Gelöst: Auf jedem Ziel steht eine Kiste (übrige Kisten dürfen stehen, wo sie wollen) */
 export function solved(L: Pick<Level, 'goals'>, boxes: readonly number[]): boolean {
@@ -144,11 +180,11 @@ export function solved(L: Pick<Level, 'goals'>, boxes: readonly number[]): boole
 }
 
 /**
- * Sitzt eine Kiste auf k fest? Nur, wenn jede Kiste ein Ziel braucht (keine übrige Kiste) und von k keins mehr
- * erreichbar ist
+ * Sitzt eine Kiste auf k fest? Nur, wenn jede Kiste ein Ziel oder eine Luke braucht (keine übrige Kiste) und von k
+ * keins mehr erreichbar ist; eine eingesackte Kiste nie
  */
 export const stuckAt = (L: Pick<Level, 'goals' | 'live' | 'spare'>, k: number): boolean =>
-  L.spare <= 0 && !L.goals.has(k) && !L.live.has(k);
+  k !== SUNK && L.spare <= 0 && !L.goals.has(k) && !L.live.has(k);
 
 export type CellType = 'out' | 'wall' | 'floor';
 

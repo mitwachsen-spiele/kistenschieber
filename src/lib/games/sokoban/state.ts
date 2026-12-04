@@ -8,7 +8,10 @@ import {
   type DirKey,
   type Facing,
   type Level,
+  SUNK,
   blockers,
+  openSink,
+  pushBlocked,
   dirName,
   nb,
   opposite,
@@ -32,6 +35,8 @@ export const AUTO_SLOWER = 1.3;
 export type MsgKey =
   | 'blocked'
   | 'gate'
+  | 'door'
+  | 'luke'
   | 'stuck'
   | 'unsolvable'
   | 'atStart'
@@ -66,7 +71,10 @@ export type Move =
       readonly bfrom: number;
       readonly bto: number;
     }
-  | { readonly kind: 'bump' | 'blocked'; readonly gate?: true };
+  | { readonly kind: 'bump' | 'blocked'; readonly why?: Why };
+
+/** Was im Weg war, wenn es ein Element ist: geschlossene Schranke, geschlossenes Tor, offene Luke */
+export type Why = 'gate' | 'door' | 'luke';
 
 /** Laufende Animation: der Schritt samt Start, Dauer und laufender Nummer (Schrittbein) */
 export type Anim = Move & { readonly t0: number; readonly dur: number; readonly n: number };
@@ -74,8 +82,10 @@ export type Anim = Move & { readonly t0: number; readonly dur: number; readonly 
 /** Was ein Schnappschuss für „Zug zurück“ festhält */
 export interface Pose {
   readonly p: number;
-  /** Kistenfelder; der Index ist die Kisten-ID */
+  /** Kistenfelder; der Index ist die Kisten-ID, eine eingesackte Kiste steht auf SUNK */
   readonly boxes: readonly number[];
+  /** volle Luken in der Reihenfolge, in der sie voll wurden */
+  readonly filled: readonly number[];
   readonly dir: Facing;
   readonly moves: number;
   readonly pushes: number;
@@ -118,7 +128,15 @@ export interface Game extends Pose {
   readonly msg: MsgKey | null;
 }
 
-const startPose = (L: Level): Pose => ({ p: L.player, boxes: L.boxes, dir: 'j', moves: 0, pushes: 0, won: false });
+const startPose = (L: Level): Pose => ({
+  p: L.player,
+  boxes: L.boxes,
+  filled: [],
+  dir: 'j',
+  moves: 0,
+  pushes: 0,
+  won: false,
+});
 
 export function newGame(L: Level, opts: { readonly sol?: string; readonly reduce?: boolean } = {}): Game {
   return {
@@ -155,20 +173,23 @@ export const boxSet = (g: Pose): Set<number> => new Set(g.boxes);
 /** Läuft noch etwas (Animation, Puffer, Vorspielen)? Dann braucht es weitere Takte */
 export const busy = (g: Game): boolean => g.a !== null || g.q.length > 0 || (g.auto && !g.won);
 
+/** Was der Figur jetzt im Weg steht (Kisten, geschlossene Schranken und Tore, offene Luken) */
+export const walls = (g: Pose & Pick<Game, 'L'>): ReadonlySet<number> => blockers(g.L, boxSet(g), g.filled);
+
 /**
- * Richtungen, in die Kiste id jetzt geschoben werden kann: Zielfeld frei (keine Kiste, keine geschlossene Schranke),
- * Schiebeposition erreichbar
+ * Richtungen, in die Kiste id jetzt geschoben werden kann: Zielfeld frei (keine Kiste, keine geschlossene Schranke,
+ * kein geschlossenes Tor; eine offene Luke geht), Schiebeposition erreichbar
  */
 export function options(g: Game, id: number): Dir[] {
   const L = g.L;
   const k = g.boxes[id];
-  if (k === undefined) return [];
-  const block = blockers(L, boxSet(g));
-  const R = reach(L, block, g.p);
+  if (k === undefined || k === SUNK) return [];
+  const set = boxSet(g);
+  const R = reach(L, walls(g), g.p);
   return D4.filter((d) => {
     const to = nb(L, k, d);
     const from = nb(L, k, opposite(d));
-    return to >= 0 && from >= 0 && L.inside.has(to) && !block.has(to) && R.has(from);
+    return to >= 0 && from >= 0 && L.inside.has(to) && !pushBlocked(L, set, g.filled, to) && R.has(from);
   });
 }
 
@@ -183,29 +204,39 @@ export function arrowDirs(g: Game, id: number): Dir[] {
   return h === null ? all : all.filter((d) => dirKey(d) === h);
 }
 
+/** Welches Element auf k im Weg ist (Luke vor Schranke vor Tor), sonst nichts */
+function why(L: Level, k: number): Why | undefined {
+  if (L.sinks.has(k)) return 'luke';
+  if (L.gates.has(k)) return 'gate';
+  return L.doors.has(k) ? 'door' : undefined;
+}
+
+/** bump oder blocked, mit dem Element, das im Weg war */
+const stopAt = (kind: 'bump' | 'blocked', w: Why | undefined): Move => (w ? { kind, why: w } : { kind });
+
 /**
- * Ein Schritt ohne Animation: laufen, schieben, gegen die Wand oder eine geschlossene Schranke (bump) oder Kiste ohne
- * Platz dahinter (blocked); `gate` sagt, dass die Schranke im Weg war
+ * Ein Schritt ohne Animation: laufen, schieben, gegen die Wand, eine geschlossene Schranke, ein geschlossenes Tor oder
+ * eine offene Luke (bump) oder Kiste ohne Platz dahinter (blocked); `why` sagt, welches Element im Weg war. Eine in
+ * die offene Luke geschobene Kiste sackt sofort ein (SUNK), die Luke ist voll; die Animation zeigt sie noch hineinrutschen
  */
 export function step(g: Game, d: Dir): { readonly game: Game; readonly move: Move } {
   const L = g.L;
   const dir = dirName(d[0], d[1]);
   const k = nb(L, g.p, d);
   if (k < 0 || !L.inside.has(k)) return { game: { ...g, dir }, move: { kind: 'bump' } };
-  const block = blockers(L, boxSet(g));
   const box = g.boxes.indexOf(k);
-  if (box < 0 && block.has(k)) return { game: { ...g, dir }, move: { kind: 'bump', gate: true } };
+  if (box < 0 && walls(g).has(k)) return { game: { ...g, dir }, move: stopAt('bump', why(L, k)) };
   if (box < 0) return { game: { ...g, dir, p: k, moves: g.moves + 1 }, move: { kind: 'walk', from: g.p, to: k } };
   const t = nb(L, k, d);
-  if (t < 0 || !L.inside.has(t) || block.has(t))
-    return {
-      game: { ...g, dir },
-      move: g.boxes.includes(t) || !L.gates.has(t) ? { kind: 'blocked' } : { kind: 'blocked', gate: true },
-    };
+  const set = boxSet(g);
+  if (t < 0 || !L.inside.has(t) || pushBlocked(L, set, g.filled, t))
+    return { game: { ...g, dir }, move: stopAt('blocked', t < 0 || set.has(t) ? undefined : why(L, t)) };
   const boxes = g.boxes.slice();
-  boxes[box] = t;
+  const sink = openSink(L, g.filled, t);
+  boxes[box] = sink ? SUNK : t;
+  const filled = sink ? [...g.filled, t] : g.filled;
   return {
-    game: { ...g, dir, boxes, p: k, moves: g.moves + 1, pushes: g.pushes + 1 },
+    game: { ...g, dir, boxes, filled, p: k, moves: g.moves + 1, pushes: g.pushes + 1 },
     move: { kind: 'push', from: g.p, to: k, box, bfrom: k, bto: t },
   };
 }
@@ -216,7 +247,15 @@ export function duration(g: Game, kind: Move['kind']): number {
 }
 
 function withSnapshot(g: Game): Game {
-  const snap: Pose = { p: g.p, boxes: g.boxes, dir: g.dir, moves: g.moves, pushes: g.pushes, won: g.won };
+  const snap: Pose = {
+    p: g.p,
+    boxes: g.boxes,
+    filled: g.filled,
+    dir: g.dir,
+    moves: g.moves,
+    pushes: g.pushes,
+    won: g.won,
+  };
   const hist = [...g.hist, snap];
   return { ...g, hist: hist.length > UNDO_LIMIT ? hist.slice(-UNDO_LIMIT) : hist };
 }
@@ -228,7 +267,7 @@ function setback(g: Game): Game {
 
 const stopped = (g: Game): Game => (g.auto ? { ...g, auto: false, q: [], msg: null } : g);
 
-/** Nächsten vorgemerkten Schritt starten; bump und blocked leeren den Puffer, die Schranke im Weg meldet sich */
+/** Nächsten vorgemerkten Schritt starten; bump und blocked leeren den Puffer, ein Element im Weg meldet sich */
 function startNext(g: Game, now: number): Game {
   const [d, ...rest] = g.q;
   if (!d) return g;
@@ -236,7 +275,7 @@ function startNext(g: Game, now: number): Game {
   const n = g.n + 1;
   const next: Game = { ...game, n, a: { ...move, t0: now, dur: duration(game, move.kind), n } };
   if (move.kind === 'walk' || move.kind === 'push') return next;
-  if ('gate' in move) return { ...next, q: [], msg: 'gate' };
+  if (move.why) return { ...next, q: [], msg: move.why };
   return move.kind === 'bump' ? { ...next, q: [] } : { ...next, q: [], msg: 'blocked' };
 }
 
@@ -255,7 +294,7 @@ function afterPush(g: Game, id: number, k: number): Game {
   if (g.auto) return g;
   if (stuckAt(L, k))
     return setback({ ...g, stuck: g.stuck.includes(id) ? g.stuck : [...g.stuck, id], q: [], msg: 'stuck' });
-  return solve(L, g.boxes, g.p, CHECK_CAP) === null ? setback({ ...g, q: [], msg: 'unsolvable' }) : g;
+  return solve(L, g.boxes, g.p, CHECK_CAP, g.filled) === null ? setback({ ...g, q: [], msg: 'unsolvable' }) : g;
 }
 
 /** Eine Aktion (ein Schnappschuss): ein Tastendruck, ein ganzer Laufweg samt Schub oder die gespeicherte Lösung */
@@ -344,7 +383,7 @@ export function tip(g: Game, cap = SOLVE_CAP): Game {
   if (g.won) return g;
   const s = stopped(g);
   if (s.a) return s;
-  const r = solve(s.L, s.boxes, s.p, cap);
+  const r = solve(s.L, s.boxes, s.p, cap, s.filled);
   if (!r) return { ...s, msg: 'tipDead' };
   if ('unknown' in r) return { ...s, msg: 'tipHard' };
   if ('done' in r) return s;
@@ -361,14 +400,14 @@ export function toggleSelect(g: Game, id: number): Game {
 /** Laufweg zur Schiebeposition samt Schub als eine Aktion; null, wenn die Figur nicht hinkommt */
 export function pushVia(g: Game, id: number, d: Dir, now: number): Game | null {
   const k = g.boxes[id];
-  if (k === undefined) return null;
-  const path = findPath(g.L, blockers(g.L, boxSet(g)), g.p, nb(g.L, k, opposite(d)));
+  if (k === undefined || k === SUNK) return null;
+  const path = findPath(g.L, walls(g), g.p, nb(g.L, k, opposite(d)));
   return path ? act(g, [...path, d], now) : null;
 }
 
 /** Vorspielen Schub für Schub mit dem Löser; geht es nicht weiter, endet das Vorspielen mit leerem Schild */
 function autoStep(g: Game, now: number): Game {
-  const r = solve(g.L, g.boxes, g.p);
+  const r = solve(g.L, g.boxes, g.p, SOLVE_CAP, g.filled);
   const next = r && 'box' in r ? pushVia(g, r.box, r.d, now) : null;
   return next ?? { ...g, auto: false, msg: null };
 }
@@ -379,7 +418,7 @@ function autoStep(g: Game, now: number): Game {
  */
 export function showSolution(g: Game, now: number, cap = SOLVE_CAP): Game {
   let s = g.won ? restart(g, true) : g;
-  const r = solve(s.L, s.boxes, s.p, cap);
+  const r = solve(s.L, s.boxes, s.p, cap, s.filled);
   if (!r || 'unknown' in r) s = restart(s, true);
   s = { ...s, a: null, q: [], sel: null, hint: null, stuck: [], auto: true, solutionShown: true, msg: 'showing' };
   return s.moves === 0 && s.sol

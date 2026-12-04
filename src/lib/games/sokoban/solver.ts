@@ -1,6 +1,7 @@
-// Suche und Löser: erreichbare Felder, kürzester Laufweg und A* über Schübe. Rein und browser-sicher. Eine geschlossene
-// Schranke ist für Figur und Kiste eine Mauer; ob sie zu ist, hängt an den Kisten (blockers in level.ts).
-import { D4, type Dir, type Level, blockers, nb, opposite, solved } from './level';
+// Suche und Löser: erreichbare Felder, kürzester Laufweg und A* über Schübe. Rein und browser-sicher. Geschlossene
+// Schranken und Tore sind für Figur und Kiste eine Mauer, eine offene Luke nur für die Figur (blockers, pushBlocked in
+// level.ts); eine Kiste in der Luke sackt ein (SUNK) und füllt sie.
+import { D4, type Dir, type Level, SUNK, blockers, nb, openSink, opposite, pushBlocked, solved } from './level';
 
 /** Grenze für Tipp und „Lösung zeigen“ (bekannte Stellungen) */
 export const SOLVE_CAP = 60000;
@@ -77,6 +78,8 @@ interface Node {
   readonly f: number;
   readonly g: number;
   readonly arr: readonly number[];
+  /** volle Luken */
+  readonly fl: readonly number[];
   readonly p: number;
   readonly first: FirstPush | null;
   readonly goal: boolean;
@@ -140,12 +143,13 @@ export function goalDistEach(L: Level): Map<number, number>[] {
 const estCache = new WeakMap<Level, (arr: readonly number[]) => number>();
 
 /**
- * A*-Schätzung, unterschätzt nie: Summe der Zielabstände der Kisten; mit übrigen Kisten (spare) für jedes Ziel der
- * Abstand der nächsten Kiste, weil nicht jede Kiste ein Ziel braucht
+ * A*-Schätzung, unterschätzt nie: Summe der Zielabstände der Kisten; mit übrigen Kisten oder Luken für jedes Ziel der
+ * Abstand der nächsten Kiste, weil nicht jede Kiste ein Ziel braucht. Eingesackte Kisten (SUNK) zählen nicht
  */
 function estimator(L: Level): (arr: readonly number[]) => number {
   let est = estCache.get(L);
-  if (!est) estCache.set(L, (est = L.spare > 0 ? estimateEach(goalDistEach(L)) : estimate(goalDist(L))));
+  if (!est)
+    estCache.set(L, (est = L.spare > 0 || L.sinks.size > 0 ? estimateEach(goalDistEach(L)) : estimate(goalDist(L))));
   return est;
 }
 
@@ -158,24 +162,33 @@ export interface SolveRun {
 /**
  * A* über Schübe; die Figur wird auf das kleinste Feld ihrer Region normalisiert. Die Schätzung „Summe der
  * Zielabstände“ unterschätzt nie, also ist die Lösung schubkürzest. Schübe auf Felder außerhalb von live entfallen.
- * Kennt die Suche mehr als cap Stellungen, gibt sie auf ({ unknown }).
+ * Eine Stellung sind Kisten, volle Luken (`filled`) und die Region der Figur. Kennt die Suche mehr als cap
+ * Stellungen, gibt sie auf ({ unknown }).
  */
-export function solveRun(L: Level, boxes: readonly number[], p: number, cap = SOLVE_CAP): SolveRun {
+export function solveRun(
+  L: Level,
+  boxes: readonly number[],
+  p: number,
+  cap = SOLVE_CAP,
+  filled: readonly number[] = [],
+): SolveRun {
   const done = (arr: readonly number[]) => solved(L, arr);
   if (done(boxes)) return { result: { done: true }, states: 0 };
   const est = estimator(L);
-  const best = new Map([[keyOf(boxes, norm(L, boxes, p)), 0]]);
+  const best = new Map([[keyOf(boxes, filled, norm(L, boxes, filled, p)), 0]]);
   const heap = new Heap();
-  heap.push({ f: est(boxes), g: 0, arr: boxes, p, first: null, goal: false });
+  heap.push({ f: est(boxes), g: 0, arr: boxes, fl: filled, p, first: null, goal: false });
   for (let s = heap.pop(); s; s = heap.pop()) {
     if (s.goal) return { result: s.first, states: best.size };
     const set = new Set(s.arr);
-    const R = reach(L, blockers(L, set), s.p);
+    const R = reach(L, blockers(L, set, s.fl), s.p);
     for (let bi = 0; bi < s.arr.length; bi++) {
       for (const d of D4) {
-        const na = pushed(L, s.arr, bi, d, set, R);
-        if (!na) continue;
-        const key = keyOf(na, norm(L, na, s.arr[bi]!));
+        const next = pushed(L, s, bi, d, set, R);
+        if (!next) continue;
+        const [na, nf] = next;
+        const b = s.arr[bi]!;
+        const key = keyOf(na, nf, norm(L, na, nf, b));
         const g = s.g + 1;
         const known = best.get(key);
         if (known !== undefined && known <= g) continue;
@@ -183,7 +196,7 @@ export function solveRun(L: Level, boxes: readonly number[], p: number, cap = SO
         if (best.size > cap) return { result: { unknown: true }, states: best.size };
         const h = est(na);
         if (h === Infinity) continue;
-        heap.push({ f: g + h, g, arr: na, p: s.arr[bi]!, first: s.first ?? { box: bi, d }, goal: h === 0 && done(na) });
+        heap.push({ f: g + h, g, arr: na, fl: nf, p: b, first: s.first ?? { box: bi, d }, goal: h === 0 && done(na) });
       }
     }
   }
@@ -191,30 +204,42 @@ export function solveRun(L: Level, boxes: readonly number[], p: number, cap = SO
 }
 
 /** Erster Schub einer schubkürzesten Lösung (siehe solveRun) */
-export function solve(L: Level, boxes: readonly number[], p: number, cap = SOLVE_CAP): Solution | null {
-  return solveRun(L, boxes, p, cap).result;
+export function solve(
+  L: Level,
+  boxes: readonly number[],
+  p: number,
+  cap = SOLVE_CAP,
+  filled: readonly number[] = [],
+): Solution | null {
+  return solveRun(L, boxes, p, cap, filled).result;
 }
 
 /**
- * Kisten nach einem Schub von Kiste bi in Richtung d, oder null, wenn der Schub nicht geht (auch gegen eine
- * geschlossene Schranke) oder ins Aus führt; ohne übrige Kisten ist jedes Feld außerhalb von live ein Aus
+ * Kisten und volle Luken nach einem Schub von Kiste bi in Richtung d, oder null, wenn der Schub nicht geht (auch
+ * gegen eine geschlossene Schranke oder ein geschlossenes Tor) oder ins Aus führt; ohne übrige Kisten ist jedes Feld
+ * außerhalb von live ein Aus. In eine offene Luke sackt die Kiste ein
  */
 function pushed(
   L: Level,
-  arr: readonly number[],
+  s: Pick<Node, 'arr' | 'fl'>,
   bi: number,
   d: Dir,
   set: ReadonlySet<number>,
   R: ReadonlySet<number>,
-): number[] | null {
-  const b = arr[bi]!;
+): [number[], readonly number[]] | null {
+  const b = s.arr[bi]!;
+  if (b === SUNK) return null;
   const from = nb(L, b, opposite(d));
   const to = nb(L, b, d);
-  if (from < 0 || to < 0 || !R.has(from) || !L.inside.has(to) || blockers(L, set).has(to)) return null;
+  if (from < 0 || to < 0 || !R.has(from) || !L.inside.has(to) || pushBlocked(L, set, s.fl, to)) return null;
   if (L.spare <= 0 && !L.live.has(to)) return null;
-  const na = arr.slice();
+  const na = s.arr.slice();
+  if (openSink(L, s.fl, to)) {
+    na[bi] = SUNK;
+    return [na, [...s.fl, to]];
+  }
   na[bi] = to;
-  return na;
+  return [na, s.fl];
 }
 
 function estimate(gd: ReadonlyMap<number, number>): (arr: readonly number[]) => number {
@@ -245,17 +270,18 @@ function estimateEach(each: readonly ReadonlyMap<number, number>[]): (arr: reado
   };
 }
 
-function norm(L: Level, arr: readonly number[], p: number): number {
+function norm(L: Level, arr: readonly number[], filled: readonly number[], p: number): number {
   let m = Infinity;
-  for (const k of reach(L, blockers(L, new Set(arr)), p)) if (k < m) m = k;
+  for (const k of reach(L, blockers(L, new Set(arr), filled), p)) if (k < m) m = k;
   return m;
 }
 
-function keyOf(arr: readonly number[], n: number): string {
-  return (
-    arr
-      .slice()
-      .sort((a, b) => a - b)
-      .join(',') + `|${n}`
-  );
+const sorted = (xs: readonly number[]) =>
+  xs
+    .slice()
+    .sort((a, b) => a - b)
+    .join(',');
+
+function keyOf(arr: readonly number[], filled: readonly number[], n: number): string {
+  return `${sorted(arr)}|${sorted(filled)}|${n}`;
 }

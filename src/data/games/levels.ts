@@ -1,8 +1,12 @@
-// Die Level nach der Einführung, wörtlich aus dem Entwurf „Kistenschieber“ (Kapitel 1 „Am Kai“). Spielbar sind bisher
-// Level 1 bis 12: 1 bis 6 reine Kistenlevel, ab Level 7 mit Schranke und Schalter (`el`), die Schranken-Level haben
-// eine Kiste mehr als Ziele. Sie gehen auf wie ein Adventskalender: Level N am N. Dezember 2026 um 0 Uhr deutscher Zeit.
+// Die Level nach der Einführung, wörtlich aus dem Entwurf „Kistenschieber“: Kapitel 1 „Am Kai“ (1 bis 12) und Kapitel 2
+// „Im Speicher“ (13 bis 24). 1 bis 6 sind reine Kistenlevel, ab Level 7 gibt es Schranke und Schalter, ab Level 14
+// Bodenluke und Tor, am Ende beides (`el`); die Schranken-Level haben eine Kiste mehr als Ziele. Sie gehen auf wie ein
+// Adventskalender: Level N am N. Dezember 2026 um 0 Uhr deutscher Zeit, Level 24 an Heiligabend.
 // `sol` ist eine zugkürzeste Lösung in LURD (Großbuchstabe = Schub), `moves` ihre Länge, `pushes` die Zahl der Schübe.
 import { dayStart } from '../../lib/games/calendar';
+
+/** Spielelement eines Levels: Schranke und Schalter, Bodenluke und Tor, oder beides */
+export type LevelElement = 'schranke' | 'luke' | 'beides';
 
 export interface LevelDef {
   readonly title: string;
@@ -14,7 +18,7 @@ export interface LevelDef {
   /** Tag, an dem das Level aufgeht (JJJJ-MM-TT, deutsche Zeit) */
   readonly opens: string;
   /** Spielelement, das vorkommt (ohne: reine Kisten) */
-  readonly el?: 'schranke';
+  readonly el?: LevelElement;
 }
 
 export interface LevelEntry extends LevelDef {
@@ -126,6 +130,109 @@ const DEFS: readonly LevelDef[] = [
     sol: 'urrDurrrdLLLDuulDDDRdrrUUdLLuuurrrdLLulDDD',
     xsb: '########\n#      #\n#@ $ $ #\n#   # ##\n##.  $##\n##..  ##\n########',
     opens: '2026-12-12',
+  },
+  {
+    title: 'Sackkarre',
+    moves: 45,
+    pushes: 15,
+    sol: 'llddrUluRRRurDDuuuullDulldRRDullddrRuuRurDDlD',
+    xsb: '#######\n#     #\n# $$  #\n# #   #\n#  @ .#\n# $#. #\n#  # .#\n#######',
+    opens: '2026-12-13',
+  },
+  {
+    title: 'Ladeluke',
+    moves: 21,
+    pushes: 13,
+    sol: 'LLLLdRllluRRRdRUUUluR',
+    xsb: '#########\n##    .##\n##     ##\n#####D###\n#     $@#\n#   $ v #\n#########',
+    opens: '2026-12-14',
+    el: 'luke',
+  },
+  {
+    title: 'Kaffeelager',
+    moves: 37,
+    pushes: 11,
+    sol: 'ddrdRuuurrdrddlULLdlUruLurrrDrdLLrdLL',
+    xsb: '########\n#@     #\n#.  #  #\n#  .$$ #\n##.$   #\n########',
+    opens: '2026-12-15',
+  },
+  {
+    title: 'Gewürzboden',
+    moves: 44,
+    pushes: 16,
+    sol: 'dldddlluRUddrUUULrruLLLrddddllluRRdrUUULrruL',
+    xsb: '########\n##..  @#\n##.    #\n####$ ##\n# $ $  #\n#      #\n########',
+    opens: '2026-12-16',
+  },
+  {
+    title: 'Bodenluke',
+    moves: 50,
+    pushes: 18,
+    sol: 'ddrrULdlUlllddrUluRRRdrruLLLLdlUUdrrrruulDrdLLLdlU',
+    xsb: '#########\n#  ######\n# .##   #\n# .##@ v#\n#   D $$#\n#  $#   #\n#   #####\n#########',
+    opens: '2026-12-17',
+    el: 'luke',
+  },
+  {
+    title: 'Zollschuppen',
+    moves: 49,
+    pushes: 18,
+    sol: 'rddlUUluRurDDlddrddlUUUUluRdrDDDldRRRuruulDuruulD',
+    xsb: '########\n#   ####\n#  _#  #\n# @ #$ #\n##$ #. #\n##  #$ #\n##$ #. #\n##  T .#\n########',
+    opens: '2026-12-18',
+    el: 'schranke',
+  },
+  {
+    title: 'Seilwinde',
+    moves: 36,
+    pushes: 13,
+    sol: 'llluluRluRluurrrDDDuuullDDRlDRuRurDD',
+    xsb: '#######\n#     #\n# $#$ #\n# $   #\n# $ . #\n# .#..#\n#    @#\n#######',
+    opens: '2026-12-19',
+  },
+  {
+    title: 'Waage',
+    moves: 37,
+    pushes: 12,
+    sol: 'ddllllluRRRdrruuuuulLdRlLLuRllldRRRuR',
+    xsb: '#########\n#    $. #\n#   $.$.#\n#######T#\n##   # @#\n## $  _ #\n##      #\n#########',
+    opens: '2026-12-20',
+    el: 'schranke',
+  },
+  {
+    title: 'Teekisten',
+    moves: 42,
+    pushes: 16,
+    sol: 'rrrDrddLULLdlUruurrDrdLLrdLLUddlUddrrUUruL',
+    xsb: '########\n##@   ##\n# ..#$ #\n# ..$  #\n##   $ #\n##  $###\n##   ###\n########',
+    opens: '2026-12-21',
+  },
+  {
+    title: 'Kontor',
+    moves: 57,
+    pushes: 19,
+    sol: 'LLddlluRRRuluuurrdLulllldRurrDDDrddlUUUUruLLrddddlluRdrUU',
+    xsb: '########\n# .    #\n# $..$ #\n####D###\n##   $@#\n## $  v#\n##     #\n########',
+    opens: '2026-12-22',
+    el: 'luke',
+  },
+  {
+    title: 'Packraum',
+    moves: 58,
+    pushes: 19,
+    sol: 'UdlUuurrrrUruLddrdddlluRdrUUUluurDDDDuulllllddrUluRRRRurDD',
+    xsb: '########\n####  ##\n####_  #\n#### $ #\n#  D   #\n#v ###T#\n#$$# $.#\n# @#  .#\n########',
+    opens: '2026-12-23',
+    el: 'beides',
+  },
+  {
+    title: 'Kranhaus',
+    moves: 61,
+    pushes: 19,
+    sol: 'DDuRRRuurrddddddlUruuuuulldRurDDDDuuulldRllldlddrUUluRRRurrDD',
+    xsb: '########\n####   #\n#@ # $ #\n#$$D _ #\n#  ###T#\n#v$# ..#\n#  # $.#\n####   #\n########',
+    opens: '2026-12-24',
+    el: 'beides',
   },
 ];
 

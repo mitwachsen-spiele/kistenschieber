@@ -89,6 +89,8 @@ Jeder Zustand hat eine eigene Form, nicht nur eine Farbe (Haken für Menschen mi
 | Festsitzend | roter Rand #e0442f |
 | Schalter (ab Level 7) | flach: Quadrat 0,4 Tinte, darauf 0,34 Warngelb #f0b429, Kern 0,25 grau #9aa0ab, mit Kiste darauf grün #5fb36a |
 | Schranke | gelber Pfosten #f0b429 (gleiche Farbe wie der Schalter) mit rot-weißem Baum #e0442f / #ffffff in vier Stücken; zu quer über dem Durchgang, offen senkrecht hochgeklappt |
+| Bodenluke (ab Level 14) | flach: Quadrat 0,47 Tinte, 0,43 Warngelb #f0b429, Öffnung 0,36 fast schwarz #101722; voll blau #3f6fb5 mit Deckel 0,26 #5b8fd6 und Griff |
+| Tor | Holztor #9a6a3e mit zwei Eisenbändern #4a4f5a quer im Durchgang; offen ein flaches Brett #7a5432 am Boden |
 
 Weitere feine Dinge: weicher Schatten am Boden vor Mauern, helle Oberkante auf Mauer und Kiste, runder Schatten unter der Figur. Konfetti beim Sieg in #ffd23f, #3c9656, #ffffff, #f0a531.
 

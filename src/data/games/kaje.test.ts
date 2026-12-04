@@ -5,6 +5,11 @@ import { granit, kai, klinker, wasser, wasserSeite } from '../../lib/games/obliq
 import { decoFor, staticLevelWorld } from '../../lib/games/sokoban/scene';
 import { parseLevel } from '../../lib/games/sokoban/level';
 import {
+  HAZ,
+  PLATE,
+  SINK,
+  doorBoxes,
+  gateBoxes,
   ARROW_FILL,
   BLOCK_HEIGHT,
   BOLLARD,
@@ -118,6 +123,48 @@ describe('Schmuck', () => {
       for (const d of deco) expect(L.walls.has((d.y - 0.5) * L.W + (d.x - 0.5))).toBe(true);
       expect(deco.filter((d) => d.parts === GULL).length).toBeLessThanOrEqual(1);
       expect(staticLevelWorld(L, deco).deco).toBe(deco);
+    }
+  });
+});
+
+describe('Schalter, Schranke, Luke und Tor (wie im Entwurf)', () => {
+  /** liegt der Quader ganz in der Zelle (r, c)? */
+  const inCell = (r: number, c: number) => (q: { i: number; j: number; w: number; d: number }) =>
+    q.i >= c && q.i + q.w <= c + 1 && q.j >= r && q.j + q.d <= r + 1;
+
+  it('Schalter und Luke tragen die Warnfarbe im Rand, wie der Schrankenpfosten', () => {
+    expect(PLATE.rim.map((q) => q.col)).toEqual([INK, HAZ]);
+    expect(SINK.rim.map((q) => q.col)).toEqual([INK, HAZ]);
+    expect(gateBoxes(0, 0, false, false)[0]).toMatchObject({ col: HAZ, edge: true });
+  });
+
+  it('Schranke: Pfosten und vier Stücke rot-weiß; zu liegt der Baum quer in der Zelle, offen steht er senkrecht', () => {
+    for (const across of [false, true]) {
+      const shut = gateBoxes(2, 3, false, across);
+      const open = gateBoxes(2, 3, true, across);
+      expect(shut).toHaveLength(5);
+      expect(shut.slice(1).map((q) => q.col)).toEqual(['#e0442f', '#ffffff', '#e0442f', '#ffffff']);
+      expect(shut.every(inCell(2, 3))).toBe(true);
+      expect(shut.slice(1).every((q) => q.z === 0.44)).toBe(true);
+      expect(open.slice(1).map((q) => Math.round(q.z * 100) / 100)).toEqual([0.62, 0.86, 1.1, 1.34]);
+      // quer über den Durchgang: von links nach rechts liegt der Baum längs j, sonst längs i
+      const bar = shut.slice(1);
+      const span = across ? bar.at(-1)!.j - bar[0]!.j : bar.at(-1)!.i - bar[0]!.i;
+      expect(span).toBeCloseTo(0.6);
+    }
+  });
+
+  it('Tor: zu ein Holzblatt mit zwei Eisenbändern in der Zelle, offen ein flaches Brett', () => {
+    for (const across of [false, true]) {
+      const shut = doorBoxes(1, 4, false, across);
+      expect(shut).toHaveLength(3);
+      expect(shut[0]).toMatchObject({ h: 0.92, edge: true });
+      expect(shut.slice(1).map((q) => q.z)).toEqual([0.18, 0.68]);
+      expect(shut.every(inCell(1, 4))).toBe(true);
+      const open = doorBoxes(1, 4, true, across);
+      expect(open).toHaveLength(1);
+      expect(open[0]!.h).toBe(0.04);
+      expect(open[0]![across ? 'd' : 'w']).toBe(1);
     }
   });
 });

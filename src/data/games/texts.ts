@@ -5,7 +5,7 @@
 import type { CardState } from '../../lib/games/sokoban/progress';
 import type { MsgKey } from '../../lib/games/sokoban/state';
 import { LESSONS, type Lesson } from './lessons';
-import { type Pack, WORD } from './packs';
+import { COUNTS, type Pack, WORD } from './packs';
 import { CHAPTERS } from './teaser';
 
 /** Was ein Text von einer Lektion oder einem Level braucht */
@@ -15,6 +15,8 @@ type Named = Pick<Lesson, 'n' | 'title'>;
 export const SIGN = {
   blocked: 'Dahinter ist kein Platz für die Kiste.',
   gate: 'Die Schranke ist zu. Sie geht auf, solange eine Kiste auf dem Schalter steht.',
+  door: 'Das Tor ist zu. Es geht auf, wenn alle Luken voll sind.',
+  luke: 'In die offene Luke kann Frauke nicht treten. Schieb eine Kiste hinein.',
   stuck: 'Diese Kiste kommt hier nicht mehr weg. Mit „Zug zurück“ geht es weiter.',
   unsolvable: 'So geht es nicht mehr auf. Mit „Zug zurück“ ein paar Schritte zurück.',
   atStart: 'Ganz am Anfang, weiter zurück geht es nicht.',
@@ -33,10 +35,14 @@ export const SHOWN_WIN_LEVEL = 'So geht es. Jetzt du? „Nochmal“ startet das 
 /** Zusatz nach dem Sieg in der letzten Lektion */
 export const FINALE = ' Damit ist die Einführung geschafft.';
 
-/** Zusatz nach dem Sieg im letzten Level eines Kapitels, wörtlich aus dem Entwurf */
+/**
+ * Zusatz nach dem Sieg im letzten Level eines Kapitels, wörtlich aus dem Entwurf; nach dem letzten spielbaren Level
+ * dazu „Weitere Level folgen.“
+ */
 export function chapterDone(n: number): string {
   const c = CHAPTERS.find((x) => x.to === n);
-  return c ? ` Kapitel ${c.n} „${c.title}“ ist geschafft.` : '';
+  if (!c) return '';
+  return ` Kapitel ${c.n} „${c.title}“ ist geschafft.${n === COUNTS.l ? ' Weitere Level folgen.' : ''}`;
 }
 
 /** Ist n die letzte Lektion der Einführung? */
@@ -143,10 +149,10 @@ export const continueText = (started: boolean, n: number, repeat = false): strin
 export const sceneLabel = (lesson: Pick<Lesson, 'n' | 'title'>): string => `${lessonName(lesson)} als Bild`;
 
 /** Spielelement eines Levels in der Kartenzeile, wörtlich aus dem Entwurf */
-export const EL_NAME = { schranke: 'mit Schranke' } as const;
+export const EL_NAME = { schranke: 'mit Schranke', luke: 'mit Luke', beides: 'mit Schranke und Luke' } as const;
 
 /** Unterzeile einer Lektions- oder Levelkarte, bei Leveln mit Element („2 Kisten mit Schranke, …“) */
-export const cardTag = (boxes: number, moves: number, el?: 'schranke'): string =>
+export const cardTag = (boxes: number, moves: number, el?: keyof typeof EL_NAME): string =>
   `${boxes === 1 ? '1 Kiste' : `${boxes} Kisten`}${el ? ` ${EL_NAME[el]}` : ''}, kürzester Weg ${moves} Züge`;
 
 /** Pille neben „Einführung“ in der Levelwahl: derselbe Haken wie auf dem Startbildschirm */
