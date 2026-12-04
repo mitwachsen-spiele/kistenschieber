@@ -27,7 +27,7 @@ const DIST = 'dist';
  * Grenze gemessen + 10 %. Angehoben wird erst, wenn weniger als 3 % Luft bleiben, dann wieder auf gemessen + 10 %, mit
  * einem Satz Begründung in der Commit-Nachricht.
  */
-const PRECACHE_BUDGET = 456 * 1024; // gemessen 414,5 KiB (424420 B, Schritt 9)
+const PRECACHE_BUDGET = 487 * 1024; // gemessen 442,5 KiB (453135 B, Issue #35)
 const OPTS: PwaOptions = { origin: SITE.url, manifest: '/manifest.webmanifest', sw: SERVICE_WORKER };
 
 const filesIn = (dir: string): string[] =>
