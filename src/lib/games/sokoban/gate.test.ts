@@ -100,14 +100,14 @@ describe('Löser mit Schranke', () => {
 describe('Spielzustand mit Schranke', () => {
   it('Laufen gegen die geschlossene Schranke: kein Zug, Meldung „gate“', () => {
     const g = pose(at(2, 4), L.boxes);
-    expect(step(g, DIRS.down).move).toEqual({ kind: 'bump', gate: true });
+    expect(step(g, DIRS.down).move).toEqual({ kind: 'bump', why: 'gate' });
     const k = key(g, DIRS.down, 0);
     expect(k).toMatchObject({ p: at(2, 4), moves: 0, msg: 'gate' });
   });
 
   it('eine Kiste gegen die geschlossene Schranke schieben: blockiert mit Meldung „gate“', () => {
     const g = pose(at(1, 4), [A, at(2, 4)]);
-    expect(step(g, DIRS.down).move).toEqual({ kind: 'blocked', gate: true });
+    expect(step(g, DIRS.down).move).toEqual({ kind: 'blocked', why: 'gate' });
     expect(key(g, DIRS.down, 0)).toMatchObject({ boxes: [A, at(2, 4)], moves: 0, msg: 'gate' });
     expect(options(g, 1)).not.toContainEqual(DIRS.down);
   });

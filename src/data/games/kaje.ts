@@ -83,6 +83,42 @@ export function gateBoxes(r: number, c: number, open: boolean, across: boolean):
   return [post, ...bar];
 }
 
+/** Bodenluke: drei flache Quadrate, innen dunkel; voll mit blauem Deckel und Griff */
+export const SINK = {
+  rim: [
+    { half: 0.47, col: INK, z: 0.004 },
+    { half: 0.43, col: HAZ, z: 0.005 },
+  ],
+  hole: { half: 0.36, z: 0.006, open: '#101722', full: '#3f6fb5' },
+  lid: { half: 0.26, z: 0.007, col: '#5b8fd6' },
+  /** Griff des Deckels: von (0,24|0,47) bis (0,76|0,53) in der Zelle */
+  grip: { i0: 0.24, j0: 0.47, i1: 0.76, j1: 0.53, z: 0.008, col: '#3f6fb5' },
+} as const;
+
+/**
+ * Tor auf Feld (r, c) wie im Entwurf: zu ein Holztor mit zwei Eisenbändern quer im Durchgang, offen ein flaches Brett
+ * am Boden. `across` = Durchgang von links nach rechts
+ */
+export function doorBoxes(r: number, c: number, open: boolean, across: boolean): GateBox[] {
+  const wood = '#9a6a3e';
+  const iron = '#4a4f5a';
+  if (open)
+    return [
+      across
+        ? { i: c + 0.42, j: r, z: 0, w: 0.16, d: 1, h: 0.04, col: '#7a5432' }
+        : { i: c, j: r + 0.42, z: 0, w: 1, d: 0.16, h: 0.04, col: '#7a5432' },
+    ];
+  const leaf: GateBox = across
+    ? { i: c + 0.38, j: r, z: 0, w: 0.24, d: 1, h: 0.92, col: wood, edge: true }
+    : { i: c, j: r + 0.38, z: 0, w: 1, d: 0.24, h: 0.92, col: wood, edge: true };
+  const bands = [0.18, 0.68].map((z): GateBox =>
+    across
+      ? { i: c + 0.36, j: r + 0.02, z, w: 0.28, d: 0.96, h: 0.07, col: iron, bias: 0.01 }
+      : { i: c + 0.02, j: r + 0.36, z, w: 0.96, d: 0.28, h: 0.07, col: iron, bias: 0.01 },
+  );
+  return [leaf, ...bands];
+}
+
 /** Rand einer Kiste: ausgewählt, Tipp, festgefahren */
 export const MARK = { sel: '#f0a531', hint: '#2ec4b6', stuck: '#e0442f' } as const;
 /** Pfeile: Tipp, wählbar, führt in eine Sackgasse */
