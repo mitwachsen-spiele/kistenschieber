@@ -157,36 +157,42 @@ const ARROW = 'M12 2 21.5 12H15.5V22H8.5V12H2.5Z';
       ))}
     </div>
     {ready.map((c) => (
-      <h3>
-        {chapterName(c)} <span class="pill">{chapterRange(c)}</span>
-      </h3>
+      <Fragment>
+        <h3>
+          {chapterName(c)} <span class="pill">{chapterRange(c)}</span>
+        </h3>
+        <div class="lvgrid">
+          {levelCards
+            .filter((l) => l.n >= c.from && l.n <= c.to)
+            .map((l) => (
+              <a class="card lv" id={l.id} href={`#${l.id}`}>
+                <div class="thumb ks-js">
+                  <canvas role="img" aria-label={thumbLabel(l.n, 'l')} />
+                </div>
+                <strong>
+                  {l.n}. {l.title}
+                </strong>
+                <span class="tag">{l.tag}</span>
+                <span class="badge" hidden />
+              </a>
+            ))}
+        </div>
+      </Fragment>
     ))}
-    <div class="lvgrid">
-      {levelCards.map((l) => (
-        <a class="card lv" id={l.id} href={`#${l.id}`}>
-          <div class="thumb ks-js">
-            <canvas role="img" aria-label={thumbLabel(l.n, 'l')}></canvas>
-          </div>
-          <strong>
-            {l.n}. {l.title}
-          </strong>
-          <span class="tag">{l.tag}</span>
-          <span class="badge" hidden></span>
-        </a>
-      ))}
-    </div>
     <div class="part soon">
       <h3>
         {TEASER.title} <span class="pill">{TEASER.pill}</span>
       </h3>
       <p>{TEASER.note}</p>
-      <ul class="chapters">
-        {later.map((c) => (
-          <li>
-            <b>{chapterName(c)}</b> <span class="pill">{chapterRange(c)}</span>
-          </li>
-        ))}
-      </ul>
+      {later.length > 0 && (
+        <ul class="chapters">
+          {later.map((c) => (
+            <li>
+              <b>{chapterName(c)}</b> <span class="pill">{chapterRange(c)}</span>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   </section>
 

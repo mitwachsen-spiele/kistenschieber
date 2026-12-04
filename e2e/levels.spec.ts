@@ -1,5 +1,5 @@
-// Level 1 bis 12 als Adventskalender (Issues #22, #33): Level N geht am N. Dezember 2026 um 0 Uhr deutscher Zeit auf,
-// ab Level 7 mit Schranke und Schalter. Die
+// Level 1 bis 24 als Adventskalender (Issues #22, #33, #35): Level N geht am N. Dezember 2026 um 0 Uhr deutscher Zeit
+// auf, ab Level 7 mit Schranke und Schalter, ab Level 14 mit Bodenluke und Tor. Die
 // Test-Uhr stellt das Datum (`openGame(page, { date })`), damit die Tests nicht vom Tag abhängen, an dem sie laufen.
 // Gewartet wird nur auf Zustände; gespielt mit `playLurd` und der Test-Uhr.
 import { expect, test, type Page } from '@playwright/test';
@@ -187,9 +187,16 @@ test.describe('Adventskalender', () => {
     await expect(levels(page).getByRole('link')).toHaveCount(0);
   });
 
-  test('ab dem 12. Dezember sind alle zwölf offen; danach „Weitere Level folgen.“', async ({ page }) => {
-    await openGame(page, { date: '2026-12-24T18:00:00+01:00', store: levelsDone(12) });
-    await expect(levels(page).getByText('12 von 12 Leveln geschafft. Weitere Level folgen.')).toBeVisible();
+  test('am 12. Dezember nach Level 12: Level 13 geht am 13. Dezember auf', async ({ page }) => {
+    await openGame(page, { date: '2026-12-12T18:00:00+01:00', store: levelsDone(12) });
+    await expect(
+      levels(page).getByText('12 von 12 Leveln geschafft. Level 13 geht am 13. Dezember auf.'),
+    ).toBeVisible();
+  });
+
+  test('an Heiligabend sind alle 24 offen; danach „Weitere Level folgen.“', async ({ page }) => {
+    await openGame(page, { date: '2026-12-24T18:00:00+01:00', store: levelsDone(24) });
+    await expect(levels(page).getByText('24 von 24 Leveln geschafft. Weitere Level folgen.')).toBeVisible();
   });
 });
 
@@ -233,12 +240,58 @@ test.describe('Schranke und Schalter (ab Level 7)', () => {
     expect(await colourCount(page, '#spiel canvas', HAZ)).toBe(0);
   });
 
-  test('Level 12 schließt Kapitel 1 ab', async ({ page }) => {
-    await openGame(page, { hash: '#level-12', date: '2026-12-12T08:00:00+01:00', store: levelsDone(11) });
+  test('Level 12 schließt Kapitel 1 ab, weiter zu Level 13', async ({ page }) => {
+    await openGame(page, { hash: '#level-12', date: '2026-12-13T08:00:00+01:00', store: levelsDone(11) });
     const l = level(12);
     await playLurd(page, l.sol);
     await expect(sign(page)).toHaveText(
       `Geschafft! ${l.moves} Züge, kürzer geht es nicht. Kapitel 1 „Am Kai“ ist geschafft.`,
+    );
+    await expect(screen(page, 'spiel').getByRole('link', { name: 'Weiter zu Level 13' })).toHaveAttribute(
+      'href',
+      '#level-13',
+    );
+  });
+});
+
+test.describe('Bodenluke und Tor (ab Level 14)', () => {
+  const DEC14 = '2026-12-14T08:00:00+01:00';
+  /** Inneres der offenen Luke (SINK.hole.open in kaje.ts), flach und ohne Schattierung */
+  const HOLE = [16, 23, 34] as const;
+
+  test('Levelwahl: „mit Luke“ und „mit Schranke und Luke“ auf den Karten', async ({ page }) => {
+    await openGame(page, { hash: '#level', date: DEC14, store: levelsDone(13) });
+    await expect(page.locator('#level-14')).toContainText('2 Kisten mit Luke, kürzester Weg 21 Züge');
+    await expect(page.locator('#level-18')).toContainText('4 Kisten mit Schranke, kürzester Weg 49 Züge');
+    await expect(page.locator('#level-24')).toContainText('5 Kisten mit Schranke und Luke, kürzester Weg 61 Züge');
+  });
+
+  test('Level 14: offene Luke gezeichnet, Frauke tritt nicht hinein und erfährt warum', async ({ page }) => {
+    const errors = watchErrors(page);
+    await openGame(page, { hash: '#level-14', date: DEC14, store: levelsDone(13) });
+    await expect(page.getByRole('heading', { level: 2, name: 'Level 14: Ladeluke' })).toBeVisible();
+    expect(await colourCount(page, '#spiel canvas', HOLE)).toBeGreaterThan(0);
+    await playLurd(page, 'dl');
+    await expect(sign(page)).toHaveText('In die offene Luke kann Frauke nicht treten. Schieb eine Kiste hinein.');
+    await expect(page.locator('[data-ks="count"]')).toHaveText('1 Zug');
+    expect(errors).toEqual([]);
+  });
+
+  test('Level 14 mit der gespeicherten Lösung: eine Kiste in die Luke, die andere durchs Tor', async ({ page }) => {
+    await openGame(page, { hash: '#level-14', date: DEC14, store: levelsDone(13) });
+    const l = level(14);
+    await playLurd(page, l.sol);
+    await expect(sign(page)).toHaveText(`Geschafft! ${l.moves} Züge, kürzer geht es nicht.`);
+    expect(await colourCount(page, '#spiel canvas', HOLE)).toBe(0);
+    expect(await stored(page, 'best.l14')).toBe(JSON.stringify({ moves: l.moves, pushes: l.pushes }));
+  });
+
+  test('Level 24 an Heiligabend schließt Kapitel 2 ab, danach „Weitere Level folgen.“', async ({ page }) => {
+    await openGame(page, { hash: '#level-24', date: '2026-12-24T08:00:00+01:00', store: levelsDone(23) });
+    const l = level(24);
+    await playLurd(page, l.sol);
+    await expect(sign(page)).toHaveText(
+      `Geschafft! ${l.moves} Züge, kürzer geht es nicht. Kapitel 2 „Im Speicher“ ist geschafft. Weitere Level folgen.`,
     );
     await expect(screen(page, 'spiel').getByRole('link', { name: 'Zur Levelwahl' })).toHaveAttribute('href', '#level');
   });
