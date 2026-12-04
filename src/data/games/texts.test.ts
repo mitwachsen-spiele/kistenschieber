@@ -17,6 +17,7 @@ import {
   PAD,
   SIGN,
   cardTag,
+  chapterDone,
   continueText,
   countText,
   fieldLabel,
@@ -64,9 +65,14 @@ describe('Sieg-Text', () => {
     expect(signText('win', lesson(14), 999)).not.toContain('Einführung');
   });
 
-  it('Level hängen nichts an, auch Level 6 nicht', () => {
+  it('Level hängen nichts an, außer am Ende eines Kapitels', () => {
     expect(signText('win', level(6), 31, 'l')).toBe('Geschafft! 31 Züge, kürzer geht es nicht.');
     expect(signText('win', { n: 15, moves: 9 }, 9, 'l')).not.toContain('Einführung');
+    expect(signText('win', level(12), 42, 'l')).toBe(
+      'Geschafft! 42 Züge, kürzer geht es nicht. Kapitel 1 „Am Kai“ ist geschafft.',
+    );
+    expect(chapterDone(11)).toBe('');
+    expect(chapterDone(24)).toBe(' Kapitel 2 „Im Speicher“ ist geschafft.');
   });
 });
 
@@ -78,6 +84,7 @@ describe('Schild', () => {
   it('jeder Schlüssel hat einen Text, wörtlich aus dem Entwurf', () => {
     const keys: (keyof typeof SIGN)[] = [
       'blocked',
+      'gate',
       'stuck',
       'unsolvable',
       'atStart',
@@ -91,6 +98,7 @@ describe('Schild', () => {
     ];
     for (const k of keys) expect(signText(k, lesson(1), 0)).toBe(SIGN[k]);
     expect(SIGN.atStart).toBe('Ganz am Anfang, weiter zurück geht es nicht.');
+    expect(SIGN.gate).toBe('Die Schranke ist zu. Sie geht auf, solange eine Kiste auf dem Schalter steht.');
     expect(SIGN.unsolvable).toBe('So geht es nicht mehr auf. Mit „Zug zurück“ ein paar Schritte zurück.');
     expect(SIGN.stuck).toBe('Diese Kiste kommt hier nicht mehr weg. Mit „Zug zurück“ geht es weiter.');
     expect(Object.values(SIGN)).not.toContain('Die Kiste steht.');
@@ -152,10 +160,11 @@ describe('Startbildschirm und Lektionskarten', () => {
     expect(continueText(true, 15, true)).toBe('Einführung wiederholen');
   });
 
-  it('Bild der Lektion und Unterzeile der Karte', () => {
+  it('Bild der Lektion und Unterzeile der Karte, bei Leveln mit Element', () => {
     expect(sceneLabel(lesson(1))).toBe('Lektion 1: Erster Schubs als Bild');
     expect(cardTag(1, 9)).toBe('1 Kiste, kürzester Weg 9 Züge');
     expect(cardTag(4, 83)).toBe('4 Kisten, kürzester Weg 83 Züge');
+    expect(cardTag(2, 34, 'schranke')).toBe('2 Kisten mit Schranke, kürzester Weg 34 Züge');
   });
 });
 

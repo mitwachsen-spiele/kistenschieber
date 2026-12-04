@@ -13,7 +13,7 @@ const screen = (page: Page, id: string) => page.locator(`ks-kistenschieber > sec
 const intro = (page: Page) => page.locator('#start [data-ks="intro"]');
 const soon = (page: Page) => page.locator('#start [data-ks="levels"]');
 /** Text der Level vor dem Adventskalender */
-const ADVENT = 'Vom 1. Dezember bis 6. Dezember geht jeden Tag ein neues Level auf.';
+const ADVENT = 'Vom 1. Dezember bis 12. Dezember geht jeden Tag ein neues Level auf.';
 
 test.describe('Startbildschirm', () => {
   test('zeigt Titel, Knöpfe und die gezeichnete erste Lektion, ohne Fehler', async ({ page }) => {
@@ -62,7 +62,7 @@ test.describe('Startbildschirm', () => {
     await expect(start.locator('.btn.primary')).toHaveCount(1);
     await expect(start.getByRole('heading', { level: 2, name: 'Level ab 1. Dezember' })).toBeVisible();
     await expect(soon(page).getByText(ADVENT)).toBeVisible();
-    await expect(soon(page).getByText('Kapitel 1: Am Kai, Level 1 bis 6')).toBeVisible();
+    await expect(soon(page).getByText('Kapitel 1: Am Kai, Level 1 bis 12')).toBeVisible();
     await expect(soon(page)).toHaveClass(/\bsoon\b/);
     // Nur Ankündigung: nichts zum Anklicken, kein Zeiger, kein Gold, nicht im Tab-Weg
     await expect(soon(page).locator('a:visible, button:visible, [tabindex]')).toHaveCount(0);
@@ -255,8 +255,8 @@ test.describe('mit Touch', () => {
 });
 
 test.describe('Bildschirme per Hash', () => {
-  test('#level-7 (gibt es noch nicht) wird zu #level, der Titel folgt dem Bildschirm', async ({ page }) => {
-    await openGame(page, { hash: '#level-7' });
+  test('#level-13 (gibt es noch nicht) wird zu #level, der Titel folgt dem Bildschirm', async ({ page }) => {
+    await openGame(page, { hash: '#level-13' });
     await expect(page).toHaveURL(/\/#level$/);
     await expect(page.getByRole('heading', { level: 2, name: 'Level wählen' })).toBeVisible();
     await expect(page).toHaveTitle('Level wählen · Kistenschieber');
@@ -396,12 +396,12 @@ test.describe('Levelwahl', () => {
     await expect(page.locator('[data-ks="intro-pill"]')).toHaveText('✓ geschafft');
     await expect(page.locator('[data-ks="intro-pill"]')).toHaveClass(/\bon\b/);
   });
-  test('Kapitel 1 mit Level 1 bis 6, dahinter der Ausblick auf Level 7 bis 24 ohne Link', async ({ page }) => {
+  test('Kapitel 1 mit Level 1 bis 12, dahinter der Ausblick auf Kapitel 2 ohne Link', async ({ page }) => {
     await openGame(page, { hash: '#level' });
     await expect(
-      page.getByRole('heading', { level: 3, name: 'Kapitel 1: Am Kai Level 1 bis 6, 2 bis 3 Kisten' }),
+      page.getByRole('heading', { level: 3, name: 'Kapitel 1: Am Kai Level 1 bis 12, 2 bis 3 Kisten' }),
     ).toBeVisible();
-    await expect(page.locator('#level a[href^="#level-"]')).toHaveCount(6);
+    await expect(page.locator('#level a[href^="#level-"]')).toHaveCount(12);
     await expect(page.getByRole('heading', { level: 3, name: 'Weitere Level kommen bald' })).toBeVisible();
     await expect(
       page.getByText('Die Level gehen wie ein Adventskalender auf: Level 1 am 1. Dezember, dann jeden Tag eins mehr.'),
@@ -411,10 +411,7 @@ test.describe('Levelwahl', () => {
     await expect(card).toContainText('Noch nicht spielbar.');
     expect(await card.evaluate((el) => getComputedStyle(el).outlineStyle)).toBe('dashed');
     const chapters = page.locator('#level .chapters li');
-    await expect(chapters).toHaveText([
-      'Kapitel 1: Am Kai Level 7 bis 12, 2 bis 3 Kisten',
-      'Kapitel 2: Im Speicher Level 13 bis 24, 3 bis 4 Kisten',
-    ]);
+    await expect(chapters).toHaveText(['Kapitel 2: Im Speicher Level 13 bis 24, 3 bis 4 Kisten']);
     await expect(card.locator('a')).toHaveCount(0);
     await expect(page.getByText('Zollhof')).toHaveCount(0);
   });
@@ -478,7 +475,7 @@ test.describe('ohne JavaScript', () => {
     await expect(page.locator('canvas:visible')).toHaveCount(0);
     await expect(page.locator('.badge:visible')).toHaveCount(0);
     await expect(screen(page, 'gesperrt')).toBeHidden();
-    await expect(page.locator('#level .chapters li')).toHaveCount(2);
+    await expect(page.locator('#level .chapters li')).toHaveCount(1);
     // Beide Teile des Starts stehen auch ohne JavaScript als Text da
     await expect(page.getByRole('heading', { level: 2, name: 'Einführung jetzt spielbar' })).toBeVisible();
     await expect(page.getByText('0 von 15 Lektionen geschafft')).toBeVisible();

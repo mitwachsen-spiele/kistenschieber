@@ -55,7 +55,7 @@ import { SETTINGS_DEFAULT } from '../scripts/games/ks-save';
 const first = LESSONS[0]!;
 const second = LESSONS[1]!;
 const cards = LESSONS.map((l) => ({ ...l, tag: cardTag(parseLevel(l.xsb).boxes.length, l.moves) }));
-const levelCards = LEVELS.map((l) => ({ ...l, tag: cardTag(parseLevel(l.xsb).boxes.length, l.moves) }));
+const levelCards = LEVELS.map((l) => ({ ...l, tag: cardTag(parseLevel(l.xsb).boxes.length, l.moves, l.el) }));
 const firstLevel = LEVELS[0]!;
 const lastLevel = LEVELS.at(-1)!;
 /** Kalender ohne JavaScript: nur, wann die Level aufgehen (das Datum des Builds sagt nichts über den Besuch) */

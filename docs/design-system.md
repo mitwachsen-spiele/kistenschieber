@@ -87,6 +87,8 @@ Jeder Zustand hat eine eigene Form, nicht nur eine Farbe (Haken für Menschen mi
 | Tipp | türkiser Rand und nur ein Pfeil #2ec4b6, 1,5-mal so groß mit hellem Saum (keine weiteren Richtungen) |
 | Pfeil in eine Sackgasse | grau #a3aab3 |
 | Festsitzend | roter Rand #e0442f |
+| Schalter (ab Level 7) | flach: Quadrat 0,4 Tinte, darauf 0,34 Warngelb #f0b429, Kern 0,25 grau #9aa0ab, mit Kiste darauf grün #5fb36a |
+| Schranke | gelber Pfosten #f0b429 (gleiche Farbe wie der Schalter) mit rot-weißem Baum #e0442f / #ffffff in vier Stücken; zu quer über dem Durchgang, offen senkrecht hochgeklappt |
 
 Weitere feine Dinge: weicher Schatten am Boden vor Mauern, helle Oberkante auf Mauer und Kiste, runder Schatten unter der Figur. Konfetti beim Sieg in #ffd23f, #3c9656, #ffffff, #f0a531.
 

@@ -1,17 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { type Dir, nb, opposite, parseLevel, parseLurd } from '../../lib/games/sokoban/level';
+import { type Dir, blockers, nb, opposite, parseLevel, parseLurd, solved } from '../../lib/games/sokoban/level';
 import { CHECK_CAP, SOLVE_CAP, findPath, solve, solveRun } from '../../lib/games/sokoban/solver';
 import { AUTO_SLOWER, DURATION, busy, dirKey, newGame, showSolution, tick, tip } from '../../lib/games/sokoban/state';
 import { LEVELS, isOpen, openCount, opensAt } from './levels';
 
-/** Ein Schritt nach den Sokoban-Regeln: laufen, schieben oder (null) geht nicht */
+/** Ein Schritt nach den Sokoban-Regeln samt Schranke: laufen, schieben oder (null) geht nicht */
 function step(L: ReturnType<typeof parseLevel>, boxes: number[], p: number, d: Dir) {
   const to = nb(L, p, d);
   if (to < 0 || !L.inside.has(to)) return null;
+  const block = blockers(L, new Set(boxes));
   const bi = boxes.indexOf(to);
-  if (bi < 0) return { p: to, push: false };
+  if (bi < 0) return block.has(to) ? null : { p: to, push: false };
   const behind = nb(L, to, d);
-  if (behind < 0 || !L.inside.has(behind) || boxes.includes(behind)) return null;
+  if (behind < 0 || !L.inside.has(behind) || block.has(behind)) return null;
   boxes[bi] = behind;
   return { p: to, push: true };
 }
@@ -20,11 +21,11 @@ function step(L: ReturnType<typeof parseLevel>, boxes: number[], p: number, d: D
  * Arbeit des Lösers von der Startstellung unter der Spiel-Grenze 20000: bekannte Stellungen je Level (gemessen).
  * Mehr heißt, der Löser ist langsamer geworden; weniger ist erlaubt
  */
-const STATES = [84, 62, 103, 220, 119, 236];
+const STATES = [84, 62, 103, 220, 119, 236, 82, 216, 104, 122, 733, 291];
 
 describe('Level', () => {
-  it('sind 6, nummeriert, mit id level-N, Titel wörtlich aus dem Entwurf', () => {
-    expect(LEVELS.map((l) => l.n)).toEqual([1, 2, 3, 4, 5, 6]);
+  it('sind 12, nummeriert, mit id level-N, Titel wörtlich aus dem Entwurf', () => {
+    expect(LEVELS.map((l) => l.n)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]);
     expect(LEVELS.map((l) => l.id)).toEqual(LEVELS.map((l) => `level-${l.n}`));
     expect(LEVELS.map((l) => l.title)).toEqual([
       'Anleger',
@@ -33,19 +34,61 @@ describe('Level', () => {
       'Taurolle',
       'Ladekante',
       'Hafenbecken',
+      'Schlagbaum',
+      'Kaimauer',
+      'Fischmarkt',
+      'Lotsenhaus',
+      'Leuchtfeuer',
+      'Fährhaus',
     ]);
   });
 
-  it.each(LEVELS)('Level $n: höchstens 10 breit und 9 hoch, 2 bis 3 Kisten, je Kiste ein Ziel, nur Kisten', (l) => {
+  it.each(LEVELS)('Level $n: höchstens 10 breit und 9 hoch, 2 bis 3 Kisten', (l) => {
     const L = parseLevel(l.xsb);
     expect(L.W).toBeLessThanOrEqual(10);
     expect(L.H).toBeLessThanOrEqual(9);
     expect(L.boxes.length).toBeGreaterThanOrEqual(2);
     expect(L.boxes.length).toBeLessThanOrEqual(3);
-    expect(L.boxes.length).toBe(L.goals.size);
-    // Schranke, Schalter, Luke und Tor (_ T v D) kommen erst ab Level 7
-    expect(l.xsb).toMatch(/^[#.$*@+ \n]+$/);
   });
+
+  it.each(LEVELS)(
+    'Level $n: reine Kisten mit je Kiste einem Ziel, oder (el) ein Schalter, eine Schranke und eine Kiste mehr',
+    (l) => {
+      const L = parseLevel(l.xsb);
+      // Luke und Tor (v D) kommen erst in Kapitel 2
+      expect(l.xsb).toMatch(/^[#.$*@+_T \n]+$/);
+      if (l.el === 'schranke') {
+        expect(l.n).toBeGreaterThanOrEqual(7);
+        expect([L.plates.size, L.gates.size, L.spare]).toEqual([1, 1, 1]);
+      } else {
+        expect([L.plates.size, L.gates.size, L.spare]).toEqual([0, 0, 0]);
+      }
+    },
+  );
+
+  it('Schranke und Schalter ab Level 7, in jedem zweiten Level: 7, 9 und 11', () => {
+    expect(LEVELS.filter((l) => l.el === 'schranke').map((l) => l.n)).toEqual([7, 9, 11]);
+  });
+
+  it.each(LEVELS.filter((l) => l.el))(
+    'Level $n: ohne Kiste auf dem Schalter geht es nicht, die Schranke ist zu',
+    (l) => {
+      const L = parseLevel(l.xsb);
+      const plate = [...L.plates][0]!;
+      expect(L.boxes.includes(plate)).toBe(false);
+      expect(blockers(L, new Set(L.boxes)).has([...L.gates][0]!)).toBe(true);
+      // Jede Lösung führt durch die Schranke: Ziele liegen dahinter, die Figur kommt vom Start nicht hin
+      const steps = parseLurd(l.sol);
+      const boxes = [...L.boxes];
+      let p = L.player;
+      let through = false;
+      for (const s of steps) {
+        p = step(L, boxes, p, s.dir)!.p;
+        if (L.gates.has(p) || boxes.some((b) => L.gates.has(b))) through = true;
+      }
+      expect(through).toBe(true);
+    },
+  );
 
   it.each(LEVELS)('Level $n: sol gewinnt mit genau moves Zügen und pushes Schüben', (l) => {
     const L = parseLevel(l.xsb);
@@ -62,7 +105,7 @@ describe('Level', () => {
     }
     expect(steps.length).toBe(l.moves);
     expect(pushes).toBe(l.pushes);
-    expect(boxes.every((k) => L.goals.has(k))).toBe(true);
+    expect(solved(L, boxes)).toBe(true);
   });
 
   it.each(LEVELS)('Level $n: der Löser findet von der Startstellung einen ersten Schub unter 20000', (l) => {
@@ -107,7 +150,7 @@ describe('Level', () => {
 
 describe('Adventskalender', () => {
   it('Level N geht am N. Dezember 2026 auf', () => {
-    expect(LEVELS.map((l) => l.opens)).toEqual(LEVELS.map((l) => `2026-12-0${l.n}`));
+    expect(LEVELS.map((l) => l.opens)).toEqual(LEVELS.map((l) => `2026-12-${String(l.n).padStart(2, '0')}`));
   });
 
   it('um 0 Uhr deutscher Zeit (Winterzeit, UTC+1), unabhängig von der Uhr des Geräts', () => {
@@ -120,15 +163,18 @@ describe('Adventskalender', () => {
 
   it('ein unbekanntes Level geht nie auf', () => {
     expect(opensAt(0)).toBe(Infinity);
-    expect(opensAt(7)).toBe(Infinity);
-    expect(isOpen(7, Date.UTC(2030, 0, 1))).toBe(false);
+    expect(opensAt(13)).toBe(Infinity);
+    expect(isOpen(13, Date.UTC(2030, 0, 1))).toBe(false);
   });
 
-  it('openCount: vor dem 1. Dezember keins, dann eins mehr pro Tag, ab dem 6. alle sechs', () => {
+  it('openCount: vor dem 1. Dezember keins, dann eins mehr pro Tag, ab dem 12. alle zwölf', () => {
     expect(openCount(Date.UTC(2026, 10, 27, 12))).toBe(0);
     expect(openCount(Date.UTC(2026, 10, 30, 23))).toBe(1);
     expect(openCount(Date.UTC(2026, 11, 3, 12))).toBe(3);
     expect(openCount(Date.UTC(2026, 11, 5, 23))).toBe(6);
-    expect(openCount(Date.UTC(2027, 0, 1))).toBe(6);
+    expect(openCount(Date.UTC(2026, 11, 6, 22, 59))).toBe(6);
+    expect(openCount(Date.UTC(2026, 11, 6, 23))).toBe(7);
+    expect(openCount(Date.UTC(2026, 11, 11, 23))).toBe(12);
+    expect(openCount(Date.UTC(2027, 0, 1))).toBe(12);
   });
 });
