@@ -1,12 +1,13 @@
-// Suche und Löser: erreichbare Felder, kürzester Laufweg und A* über Schübe. Rein und browser-sicher.
-import { D4, type Dir, type Level, nb, opposite } from './level';
+// Suche und Löser: erreichbare Felder, kürzester Laufweg und A* über Schübe. Rein und browser-sicher. Eine geschlossene
+// Schranke ist für Figur und Kiste eine Mauer; ob sie zu ist, hängt an den Kisten (blockers in level.ts).
+import { D4, type Dir, type Level, blockers, nb, opposite, solved } from './level';
 
 /** Grenze für Tipp und „Lösung zeigen“ (bekannte Stellungen) */
 export const SOLVE_CAP = 60000;
 /** Grenze für die Prüfung nach jedem Schub, ob es noch aufgeht */
 export const CHECK_CAP = 20000;
 
-/** Felder, die die Figur von p aus erreicht (Kisten sind Hindernis) */
+/** Felder, die die Figur von p aus erreicht (alles in boxSet ist Hindernis, meist blockers()) */
 export function reach(L: Level, boxSet: ReadonlySet<number>, p: number): Set<number> {
   const seen = new Set([p]);
   const q = [p];
@@ -22,7 +23,10 @@ export function reach(L: Level, boxSet: ReadonlySet<number>, p: number): Set<num
   return seen;
 }
 
-/** Kürzester Laufweg ohne Schieben (Breitensuche in D4-Reihenfolge): [] wenn schon da, null wenn unerreichbar */
+/**
+ * Kürzester Laufweg ohne Schieben (Breitensuche in D4-Reihenfolge), alles in boxSet ist Hindernis (meist blockers()):
+ * [] wenn schon da, null wenn unerreichbar
+ */
 export function findPath(L: Level, boxSet: ReadonlySet<number>, from: number, to: number): Dir[] | null {
   if (from === to) return [];
   const prev = new Map<number, readonly [number, Dir] | null>([[from, null]]);
@@ -128,7 +132,22 @@ class Heap {
   }
 }
 
-const gdCache = new WeakMap<Level, Map<number, number>>();
+/** Schubdistanz jedes Feldes zu jedem einzelnen Ziel: Schätzung für Level mit übrigen Kisten */
+export function goalDistEach(L: Level): Map<number, number>[] {
+  return [...L.goals].map((g) => goalDist({ ...L, goals: new Set([g]) }));
+}
+
+const estCache = new WeakMap<Level, (arr: readonly number[]) => number>();
+
+/**
+ * A*-Schätzung, unterschätzt nie: Summe der Zielabstände der Kisten; mit übrigen Kisten (spare) für jedes Ziel der
+ * Abstand der nächsten Kiste, weil nicht jede Kiste ein Ziel braucht
+ */
+function estimator(L: Level): (arr: readonly number[]) => number {
+  let est = estCache.get(L);
+  if (!est) estCache.set(L, (est = L.spare > 0 ? estimateEach(goalDistEach(L)) : estimate(goalDist(L))));
+  return est;
+}
 
 /** Ergebnis samt Arbeit: wie viele Stellungen die Suche kennengelernt hat (für Tests ohne Wanduhr) */
 export interface SolveRun {
@@ -142,18 +161,16 @@ export interface SolveRun {
  * Kennt die Suche mehr als cap Stellungen, gibt sie auf ({ unknown }).
  */
 export function solveRun(L: Level, boxes: readonly number[], p: number, cap = SOLVE_CAP): SolveRun {
-  const done = (arr: readonly number[]) => arr.every((k) => L.goals.has(k));
+  const done = (arr: readonly number[]) => solved(L, arr);
   if (done(boxes)) return { result: { done: true }, states: 0 };
-  let gd = gdCache.get(L);
-  if (!gd) gdCache.set(L, (gd = goalDist(L)));
-  const est = estimate(gd);
+  const est = estimator(L);
   const best = new Map([[keyOf(boxes, norm(L, boxes, p)), 0]]);
   const heap = new Heap();
   heap.push({ f: est(boxes), g: 0, arr: boxes, p, first: null, goal: false });
   for (let s = heap.pop(); s; s = heap.pop()) {
     if (s.goal) return { result: s.first, states: best.size };
     const set = new Set(s.arr);
-    const R = reach(L, set, s.p);
+    const R = reach(L, blockers(L, set), s.p);
     for (let bi = 0; bi < s.arr.length; bi++) {
       for (const d of D4) {
         const na = pushed(L, s.arr, bi, d, set, R);
@@ -165,6 +182,7 @@ export function solveRun(L: Level, boxes: readonly number[], p: number, cap = SO
         best.set(key, g);
         if (best.size > cap) return { result: { unknown: true }, states: best.size };
         const h = est(na);
+        if (h === Infinity) continue;
         heap.push({ f: g + h, g, arr: na, p: s.arr[bi]!, first: s.first ?? { box: bi, d }, goal: h === 0 && done(na) });
       }
     }
@@ -177,7 +195,10 @@ export function solve(L: Level, boxes: readonly number[], p: number, cap = SOLVE
   return solveRun(L, boxes, p, cap).result;
 }
 
-/** Kisten nach einem Schub von Kiste bi in Richtung d, oder null, wenn der Schub nicht geht oder ins Aus führt */
+/**
+ * Kisten nach einem Schub von Kiste bi in Richtung d, oder null, wenn der Schub nicht geht (auch gegen eine
+ * geschlossene Schranke) oder ins Aus führt; ohne übrige Kisten ist jedes Feld außerhalb von live ein Aus
+ */
 function pushed(
   L: Level,
   arr: readonly number[],
@@ -189,7 +210,8 @@ function pushed(
   const b = arr[bi]!;
   const from = nb(L, b, opposite(d));
   const to = nb(L, b, d);
-  if (from < 0 || to < 0 || !R.has(from) || !L.inside.has(to) || set.has(to) || !L.live.has(to)) return null;
+  if (from < 0 || to < 0 || !R.has(from) || !L.inside.has(to) || blockers(L, set).has(to)) return null;
+  if (L.spare <= 0 && !L.live.has(to)) return null;
   const na = arr.slice();
   na[bi] = to;
   return na;
@@ -207,9 +229,25 @@ function estimate(gd: ReadonlyMap<number, number>): (arr: readonly number[]) => 
   };
 }
 
+function estimateEach(each: readonly ReadonlyMap<number, number>[]): (arr: readonly number[]) => number {
+  return (arr) => {
+    let s = 0;
+    for (const dm of each) {
+      let m = Infinity;
+      for (const k of arr) {
+        const v = dm.get(k);
+        if (v !== undefined && v < m) m = v;
+      }
+      if (m === Infinity) return Infinity;
+      s += m;
+    }
+    return s;
+  };
+}
+
 function norm(L: Level, arr: readonly number[], p: number): number {
   let m = Infinity;
-  for (const k of reach(L, new Set(arr), p)) if (k < m) m = k;
+  for (const k of reach(L, blockers(L, new Set(arr)), p)) if (k < m) m = k;
   return m;
 }
 

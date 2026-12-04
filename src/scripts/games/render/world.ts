@@ -1,8 +1,10 @@
 // Eine Szene auf eine Canvas zeichnen (renderWorld im Entwurf, nur „fein“ und schräg): Boden und Wasserrand, weiche
-// Schatten, Ziele, dann alles Aufrechte nach Tiefe (Mauern, Kisten, Figur, Schmuck, Konfetti), obenauf die Pfeile.
+// Schatten, Ziele und Schalter, dann alles Aufrechte nach Tiefe (Mauern, Schranken, Kisten, Figur, Schmuck, Konfetti),
+// obenauf die Pfeile.
 // Liefert die Ansicht und die Trefferflächen (für pick in lib/games/oblique/geometry.ts) als Wert.
 import { IS, type Camera, type Point, type View, fitScene, makeView } from '../../../lib/games/oblique/camera';
 import {
+  type Flat,
   type Hits,
   type HitObj,
   type FloorHit,
@@ -26,9 +28,11 @@ import {
   K,
   LINE,
   MARK,
+  PLATE,
   RING_Z,
   SHADOW,
   WH,
+  gateBoxes,
 } from '../../../data/games/kaje';
 import { type Blocks, blocksFor, drawBlock } from './blocks';
 
@@ -153,9 +157,14 @@ function drawContact(x: Ctx, V: View, W: World, cells: readonly Cell[]) {
   }
 }
 
-/** 2. Flaches: Ziele (ohne Schatten), Schatten der Kisten und der Figuren */
+/** 2. Flaches: Ziele und Schalter (ohne Schatten), Schatten der Kisten und der Figuren */
 function drawFlat(x: Ctx, V: View, W: World) {
   for (const g of W.goals) for (const q of GOAL) poly(x, flatPts(V, square(g.c + 0.5, g.r + 0.5, q.half), q.z), q.col);
+  for (const p of W.plates) {
+    for (const q of PLATE.rim) poly(x, flatPts(V, square(p.c + 0.5, p.r + 0.5, q.half), q.z), q.col);
+    const core = PLATE.core;
+    poly(x, flatPts(V, square(p.c + 0.5, p.r + 0.5, core.half), core.z), p.pressed ? core.pressed : core.idle);
+  }
   for (const b of W.crates)
     for (const q of SHADOW.crate)
       poly(
@@ -208,6 +217,25 @@ function upright(V: View, W: World, im: Blocks, cells: readonly Cell[], objs: Hi
       items.push(cuboidItem(V, c));
     objs.push({ type: 'fig', k: V.key(f.x, f.y, 0.5), poly: hull(V, f.x - 0.2, f.y - 0.2, 0, 0.4, 0.4, 1.05) });
   }
+  for (const g of W.gates)
+    for (const q of gateBoxes(g.r, g.c, g.open, g.across)) {
+      const c = { i0: q.i, j0: q.j, z0: q.z, w: q.w, d: q.d, h: q.h, col: q.col, top: null };
+      const k = V.key(q.i + q.w / 2, q.j + q.d / 2, q.z + q.h / 2) + (q.bias ?? 0);
+      items.push({
+        k,
+        draw: (x) => {
+          for (const f of cuboidFaces(V, c)) poly(x, f.pts, f.fill);
+          if (!q.edge) return;
+          const top: Flat[] = [
+            [q.i, q.j],
+            [q.i + q.w, q.j],
+            [q.i + q.w, q.j + q.d],
+            [q.i, q.j + q.d],
+          ];
+          poly(x, flatPts(V, top, q.z + q.h), null, EDGE.gate, LINE.edge * V.s);
+        },
+      });
+    }
   for (const d of W.deco)
     for (const c of modelCuboids(V.cam, d.parts, d.x, d.y, d.z, d.dir, d.sc)) items.push(cuboidItem(V, c));
   for (const p of W.fx) {

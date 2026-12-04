@@ -1,8 +1,8 @@
-// Szene aus dem Spielzustand: was der Renderer zeichnet (Boden, Ziele, Kisten samt Markierung, Figur, Pfeile, Schmuck,
-// Konfetti-Teilchen; geworfen und bewegt werden sie in confetti.ts). Rein: Zeit und Zufall kommen als Parameter, Farben und Modelle des Stils vom Aufrufer.
+// Szene aus dem Spielzustand: was der Renderer zeichnet (Boden, Ziele, Schalter und Schranken, Kisten samt Markierung,
+// Figur, Pfeile, Schmuck, Konfetti-Teilchen; geworfen und bewegt werden sie in confetti.ts). Rein: Zeit und Zufall kommen als Parameter, Farben und Modelle des Stils vom Aufrufer.
 import type { Area } from '../oblique/camera';
 import { FWD, type Part, type Pose } from '../oblique/models';
-import { type CellType, type Dir, type Facing, type Level, cellType, nb } from './level';
+import { type CellType, type Dir, type Facing, type Level, cellType, gateOpen, nb, stuckAt } from './level';
 import { type Game, arrowDirs } from './state';
 
 export type Mark = 'sel' | 'hint' | 'stuck';
@@ -56,9 +56,29 @@ export interface Particle {
   readonly t0: number;
 }
 
+/** Schalter: gedrückt, solange eine Kiste darauf steht */
+export interface WorldPlate {
+  readonly r: number;
+  readonly c: number;
+  readonly pressed: boolean;
+}
+
+/**
+ * Schranke: offen (hochgeklappt), wenn ein Schalter gedrückt ist oder etwas in ihr steht; `across` = der Durchgang
+ * führt von links nach rechts (Mauer oben und unten), sonst von oben nach unten
+ */
+export interface WorldGate {
+  readonly r: number;
+  readonly c: number;
+  readonly open: boolean;
+  readonly across: boolean;
+}
+
 export interface World extends Area {
   readonly type: (r: number, c: number) => CellType;
   readonly goals: readonly { readonly r: number; readonly c: number }[];
+  readonly plates: readonly WorldPlate[];
+  readonly gates: readonly WorldGate[];
   readonly crates: readonly WorldCrate[];
   readonly figs: readonly WorldFig[];
   readonly arrows: readonly WorldArrow[];
@@ -73,7 +93,24 @@ export const BUMP_JERK = 0.1;
 
 const xy = (L: Pick<Level, 'W'>, k: number): [c: number, r: number] => [k % L.W, Math.floor(k / L.W)];
 
-function base(L: Level) {
+/** Schalter und Schranken bei Kisten boxes und Figur auf p */
+function elements(L: Level, boxes: readonly number[], p: number): Pick<World, 'plates' | 'gates'> {
+  const set = new Set(boxes);
+  const pressed = gateOpen(L, set);
+  const wall = (r: number, c: number) => r < 0 || c < 0 || r >= L.H || c >= L.W || L.walls.has(r * L.W + c);
+  return {
+    plates: [...L.plates].map((k) => {
+      const [c, r] = xy(L, k);
+      return { r, c, pressed };
+    }),
+    gates: [...L.gates].map((k) => {
+      const [c, r] = xy(L, k);
+      return { r, c, open: pressed || set.has(k) || p === k, across: wall(r - 1, c) && wall(r + 1, c) };
+    }),
+  };
+}
+
+function base(L: Level, boxes: readonly number[], p: number) {
   return {
     r0: 0,
     r1: L.H - 1,
@@ -84,6 +121,7 @@ function base(L: Level) {
       const [c, r] = xy(L, k);
       return { r, c };
     }),
+    ...elements(L, boxes, p),
   };
 }
 
@@ -121,7 +159,7 @@ export function decoFor(L: Level, look: DecoLook): Deco[] {
 export function staticLevelWorld(L: Level, deco: readonly Deco[] = []): World {
   const [pc, pr] = xy(L, L.player);
   return {
-    ...base(L),
+    ...base(L, L.boxes, L.player),
     crates: L.boxes.map((k, id) => {
       const [c, r] = xy(L, k);
       return { id, x: c, y: r, ok: L.goals.has(k), mark: null };
@@ -201,7 +239,7 @@ function arrows(g: Game): WorldArrow[] {
   return arrowDirs(g, g.sel).map((d) => {
     const t = nb(g.L, k, d);
     const [c, r] = xy(g.L, t);
-    const kind: ArrowKind = hinted ? 'hint' : !g.L.goals.has(t) && !g.L.live.has(t) ? 'dead' : 'sel';
+    const kind: ArrowKind = hinted ? 'hint' : stuckAt(g.L, t) ? 'dead' : 'sel';
     return { r, c, d, kind };
   });
 }
@@ -213,7 +251,7 @@ export function gameWorld(
   extra: { readonly deco?: readonly Deco[]; readonly fx?: readonly Particle[] } = {},
 ): World {
   return {
-    ...base(g.L),
+    ...base(g.L, g.boxes, g.p),
     crates: crates(g, now),
     figs: [figure(g, now)],
     arrows: arrows(g),

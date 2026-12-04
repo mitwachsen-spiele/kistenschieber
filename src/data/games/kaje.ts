@@ -34,6 +34,55 @@ export const GOAL: readonly { readonly half: number; readonly col: string; reado
   { half: 0.15, col: INK, z: 0.008 },
 ];
 
+/** Warnfarbe von Schalter und Schrankenpfosten: Schalter und Schranke haben dieselbe Farbe */
+export const HAZ = '#f0b429';
+
+/** Schalter: drei flache Quadrate, innen grün, solange eine Kiste darauf steht, sonst grau */
+export const PLATE = {
+  rim: [
+    { half: 0.4, col: INK, z: 0.004 },
+    { half: 0.34, col: HAZ, z: 0.005 },
+  ],
+  core: { half: 0.25, z: 0.007, pressed: '#5fb36a', idle: '#9aa0ab' },
+} as const;
+
+/** Ein Quader der Schranke in Feldkoordinaten; `edge` = helle Oberkante, `bias` verschiebt ihn in der Tiefe */
+export interface GateBox {
+  readonly i: number;
+  readonly j: number;
+  readonly z: number;
+  readonly w: number;
+  readonly d: number;
+  readonly h: number;
+  readonly col: string;
+  readonly edge?: boolean;
+  readonly bias?: number;
+}
+
+/** Schlagbaum in vier Stücken, rot und weiß im Wechsel */
+const BAR = ['#e0442f', '#ffffff'] as const;
+
+/**
+ * Schranke auf Feld (r, c) wie im Entwurf: gelber Pfosten am Rand des Durchgangs, der Baum liegt zu quer darüber und
+ * steht offen senkrecht. `across` = Durchgang von links nach rechts
+ */
+export function gateBoxes(r: number, c: number, open: boolean, across: boolean): GateBox[] {
+  const seg = (n: number) => BAR[n % 2]!;
+  const post: GateBox = across
+    ? { i: c + 0.4, j: r + 0.02, z: 0, w: 0.2, d: 0.16, h: 0.62, col: HAZ, edge: true }
+    : { i: c + 0.02, j: r + 0.42, z: 0, w: 0.16, d: 0.2, h: 0.62, col: HAZ, edge: true };
+  const bar = [0, 1, 2, 3].map((n): GateBox => {
+    if (across)
+      return open
+        ? { i: c + 0.43, j: r + 0.05, z: 0.62 + n * 0.24, w: 0.14, d: 0.12, h: 0.24, col: seg(n), bias: -0.3 }
+        : { i: c + 0.43, j: r + 0.18 + n * 0.2, z: 0.44, w: 0.14, d: 0.2, h: 0.14, col: seg(n) };
+    return open
+      ? { i: c + 0.05, j: r + 0.43, z: 0.62 + n * 0.24, w: 0.12, d: 0.14, h: 0.24, col: seg(n) }
+      : { i: c + 0.18 + n * 0.2, j: r + 0.43, z: 0.44, w: 0.2, d: 0.14, h: 0.14, col: seg(n) };
+  });
+  return [post, ...bar];
+}
+
 /** Rand einer Kiste: ausgewählt, Tipp, festgefahren */
 export const MARK = { sel: '#f0a531', hint: '#2ec4b6', stuck: '#e0442f' } as const;
 /** Pfeile: Tipp, wählbar, führt in eine Sackgasse */
@@ -46,8 +95,12 @@ export const ARROW_HALO = 'rgba(255,255,255,.9)';
 /** Linienbreiten in px bei Maßstab 1: Markierung, Pfeil-Kontur, helle Oberkanten */
 export const LINE = { mark: 3.2, arrow: 2.2, edge: 1.1 } as const;
 
-/** Helle Oberkante von Mauer und Kiste */
-export const EDGE = { wall: 'rgba(255,255,255,.38)', crate: 'rgba(255,255,255,.4)' } as const;
+/** Helle Oberkante von Mauer, Kiste und Schrankenpfosten */
+export const EDGE = {
+  wall: 'rgba(255,255,255,.38)',
+  crate: 'rgba(255,255,255,.4)',
+  gate: 'rgba(255,255,255,.4)',
+} as const;
 
 /** Schatten: am Boden vor Mauern (Verlauf), unter Kisten (drei Lagen) und unter der Figur (rund) */
 export const SHADOW = {

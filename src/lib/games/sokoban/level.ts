@@ -1,5 +1,7 @@
-// Sokoban-Level: XSB lesen, Nachbarn, begehbare Felder und Felder, auf denen eine Kiste noch ein Ziel erreicht.
-// Rein und browser-sicher. Gitter-Index k = r * W + c; Richtungen als [dr, dc].
+// Sokoban-Level: XSB lesen, Nachbarn, begehbare Felder und Felder, auf denen eine Kiste noch ein Ziel erreicht; dazu
+// Schalter und Schranke (ab Level 7): Steht eine Kiste auf einem Schalter, ist die Schranke offen, sonst ist sie für
+// Figur und Kiste eine Mauer. Frauke ist für den Schalter zu leicht. Rein und browser-sicher. Gitter-Index
+// k = r * W + c; Richtungen als [dr, dc].
 
 /** Eine Richtung als [Zeilenschritt, Spaltenschritt] */
 export type Dir = readonly [dr: -1 | 0 | 1, dc: -1 | 0 | 1];
@@ -42,6 +44,12 @@ export interface Level {
   readonly inside: ReadonlySet<number>;
   /** Felder, von denen eine Kiste noch ein Ziel erreicht (rückwärts von den Zielen gezogen) */
   readonly live: ReadonlySet<number>;
+  /** Schalter (_): Eine Kiste darauf öffnet die Schranken */
+  readonly plates: ReadonlySet<number>;
+  /** Schranken (T): zu, solange auf keinem Schalter eine Kiste steht */
+  readonly gates: ReadonlySet<number>;
+  /** Kisten mehr als Ziele (etwa die für den Schalter); dann muss nicht jede Kiste auf ein Ziel */
+  readonly spare: number;
 }
 
 /** Nachbar von k, n Schritte in Richtung d; -1 außerhalb des Rechtecks */
@@ -51,7 +59,10 @@ export function nb(L: Pick<Level, 'W' | 'H'>, k: number, [dr, dc]: Dir, n = 1): 
   return r < 0 || c < 0 || r >= L.H || c >= L.W ? -1 : r * L.W + c;
 }
 
-/** XSB: # Wand, . Ziel, $ Kiste, * Kiste auf Ziel, @ Figur, + Figur auf Ziel, Leerzeichen. Breite = längste Zeile */
+/**
+ * XSB: # Wand, . Ziel, $ Kiste, * Kiste auf Ziel, @ Figur, + Figur auf Ziel, _ Schalter, T Schranke, Leerzeichen.
+ * Breite = längste Zeile
+ */
 export function parseLevel(xsb: string): Level {
   const rows = xsb.split('\n');
   const H = rows.length;
@@ -59,6 +70,8 @@ export function parseLevel(xsb: string): Level {
   const walls = new Set<number>();
   const goals = new Set<number>();
   const boxes: number[] = [];
+  const plates = new Set<number>();
+  const gates = new Set<number>();
   let player = -1;
   rows.forEach((row, r) => {
     for (let c = 0; c < W; c++) {
@@ -68,6 +81,8 @@ export function parseLevel(xsb: string): Level {
       if ('.*+'.includes(ch)) goals.add(k);
       if ('$*'.includes(ch)) boxes.push(k);
       if ('@+'.includes(ch)) player = k;
+      if (ch === '_') plates.add(k);
+      if (ch === 'T') gates.add(k);
     }
   });
   if (player < 0) throw new Error('Level ohne Figur (@ oder +)');
@@ -84,7 +99,7 @@ export function parseLevel(xsb: string): Level {
     }
   }
   const live = pullFrom(size, inside, goals);
-  return { W, H, walls, goals, boxes, player, inside, live };
+  return { W, H, walls, goals, boxes, player, inside, live, plates, gates, spare: boxes.length - goals.size };
 }
 
 /**
@@ -106,6 +121,34 @@ function pullFrom(size: Pick<Level, 'W' | 'H'>, inside: ReadonlySet<number>, goa
   }
   return live;
 }
+
+/** Ist die Schranke offen? Ja, solange auf einem Schalter eine Kiste steht */
+export function gateOpen(L: Pick<Level, 'plates'>, boxes: ReadonlySet<number>): boolean {
+  for (const k of L.plates) if (boxes.has(k)) return true;
+  return false;
+}
+
+/**
+ * Was Figur und geschobener Kiste im Weg steht: die Kisten und jede geschlossene Schranke. Ohne Schranke oder bei
+ * offener Schranke dieselbe Menge
+ */
+export function blockers(L: Pick<Level, 'plates' | 'gates'>, boxes: ReadonlySet<number>): ReadonlySet<number> {
+  if (!L.gates.size || gateOpen(L, boxes)) return boxes;
+  return new Set([...boxes, ...L.gates]);
+}
+
+/** Gelöst: Auf jedem Ziel steht eine Kiste (übrige Kisten dürfen stehen, wo sie wollen) */
+export function solved(L: Pick<Level, 'goals'>, boxes: readonly number[]): boolean {
+  for (const k of L.goals) if (!boxes.includes(k)) return false;
+  return true;
+}
+
+/**
+ * Sitzt eine Kiste auf k fest? Nur, wenn jede Kiste ein Ziel braucht (keine übrige Kiste) und von k keins mehr
+ * erreichbar ist
+ */
+export const stuckAt = (L: Pick<Level, 'goals' | 'live' | 'spare'>, k: number): boolean =>
+  L.spare <= 0 && !L.goals.has(k) && !L.live.has(k);
 
 export type CellType = 'out' | 'wall' | 'floor';
 
