@@ -1,6 +1,6 @@
 // Die Level nach der Einführung, wörtlich aus dem Entwurf „Kistenschieber“ (Kapitel 1 „Am Kai“). Spielbar sind bisher
-// Level 1 bis 6, reine Kistenlevel; Schranke und Schalter kommen erst ab Level 7. Sie gehen auf wie ein Adventskalender:
-// Level N am N. Dezember 2026 um 0 Uhr deutscher Zeit.
+// Level 1 bis 12: 1 bis 6 reine Kistenlevel, ab Level 7 mit Schranke und Schalter (`el`), die Schranken-Level haben
+// eine Kiste mehr als Ziele. Sie gehen auf wie ein Adventskalender: Level N am N. Dezember 2026 um 0 Uhr deutscher Zeit.
 // `sol` ist eine zugkürzeste Lösung in LURD (Großbuchstabe = Schub), `moves` ihre Länge, `pushes` die Zahl der Schübe.
 import { dayStart } from '../../lib/games/calendar';
 
@@ -13,6 +13,8 @@ export interface LevelDef {
   readonly xsb: string;
   /** Tag, an dem das Level aufgeht (JJJJ-MM-TT, deutsche Zeit) */
   readonly opens: string;
+  /** Spielelement, das vorkommt (ohne: reine Kisten) */
+  readonly el?: 'schranke';
 }
 
 export interface LevelEntry extends LevelDef {
@@ -73,6 +75,57 @@ const DEFS: readonly LevelDef[] = [
     sol: 'uurrrdLLLdlUlldRlddrUURlddrruUU',
     xsb: '#########\n#  ..   #\n# .   $ #\n# $ @####\n# $# ####\n#    ####\n#########',
     opens: '2026-12-06',
+  },
+  {
+    title: 'Schlagbaum',
+    moves: 34,
+    pushes: 11,
+    sol: 'rrruulDrdrruLdlLulldRRRRuLulDrrrDD',
+    xsb: '#########\n###  ####\n#  $ $ ##\n#@ _   ##\n######T##\n#     . #\n#       #\n#########',
+    opens: '2026-12-07',
+    el: 'schranke',
+  },
+  {
+    title: 'Kaimauer',
+    moves: 34,
+    pushes: 12,
+    sol: 'dRddrruuruulDDuullDDDuRRDrdLuuurDD',
+    xsb: '#######\n##    #\n#@$#$ #\n# $   #\n#  #  #\n# .. .#\n#######',
+    opens: '2026-12-08',
+  },
+  {
+    title: 'Fischmarkt',
+    moves: 31,
+    pushes: 10,
+    sol: 'ddddrUUUddlllluurDDDuuuluurDDDD',
+    xsb: '########\n#  #  ##\n# $#@_##\n#  #   #\n# $#   #\n#  T $ #\n# .#   #\n# .#####\n########',
+    opens: '2026-12-09',
+    el: 'schranke',
+  },
+  {
+    title: 'Lotsenhaus',
+    moves: 39,
+    pushes: 11,
+    sol: 'dRdrrruuulllDRRurrddlUddllUUddlUluRRluR',
+    xsb: '#########\n##  ..  #\n#@$$.   #\n# $ #   #\n##      #\n#########',
+    opens: '2026-12-10',
+  },
+  {
+    title: 'Leuchtfeuer',
+    moves: 40,
+    pushes: 16,
+    sol: 'lluRdrruuullDDldRRRRRurDllluuLulDDldRRRR',
+    xsb: '#########\n##   #  #\n# $$ #  #\n# $_ #  #\n#  @ T. #\n###### .#\n#########',
+    opens: '2026-12-11',
+    el: 'schranke',
+  },
+  {
+    title: 'Fährhaus',
+    moves: 42,
+    pushes: 18,
+    sol: 'urrDurrrdLLLDuulDDDRdrrUUdLLuuurrrdLLulDDD',
+    xsb: '########\n#      #\n#@ $ $ #\n#   # ##\n##.  $##\n##..  ##\n########',
+    opens: '2026-12-12',
   },
 ];
 

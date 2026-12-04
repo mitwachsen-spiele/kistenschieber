@@ -1,10 +1,11 @@
-// Level 1 bis 6 als Adventskalender (Issue #22): Level N geht am N. Dezember 2026 um 0 Uhr deutscher Zeit auf. Die
+// Level 1 bis 12 als Adventskalender (Issues #22, #33): Level N geht am N. Dezember 2026 um 0 Uhr deutscher Zeit auf,
+// ab Level 7 mit Schranke und Schalter. Die
 // Test-Uhr stellt das Datum (`openGame(page, { date })`), damit die Tests nicht vom Tag abhängen, an dem sie laufen.
 // Gewartet wird nur auf Zustände; gespielt mit `playLurd` und der Test-Uhr.
 import { expect, test, type Page } from '@playwright/test';
 import { LEVELS } from '../src/data/games/levels';
 import { LESSONS } from '../src/data/games/lessons';
-import { game, openGame, playLurd, render, stored, violations, watchErrors } from './helpers';
+import { colourCount, game, openGame, playLurd, render, stored, violations, watchErrors } from './helpers';
 
 /** Mitternacht in Berlin am 1. Dezember, als UTC */
 const DEC1 = '2026-11-30T23:00:00Z';
@@ -16,6 +17,10 @@ const levels = (page: Page) => page.locator('#start [data-ks="levels"]');
 const intro = (page: Page) => page.locator('#start [data-ks="intro"]');
 const sign = (page: Page) => page.locator('[data-ks="sign"]');
 const dialog = (page: Page) => page.locator('#spiel dialog.menu');
+
+/** Level 1 bis n geschafft, mit ihrem Bestwert */
+const levelsDone = (n: number): Record<string, unknown> =>
+  Object.fromEntries(LEVELS.slice(0, n).map((l) => [`best.l${l.n}`, { moves: l.moves, pushes: l.pushes }]));
 
 /** Die ganze Einführung geschafft */
 const introDone = (): Record<string, unknown> =>
@@ -176,11 +181,66 @@ test.describe('Adventskalender', () => {
     await expect(game(page)).toHaveClass(/\bplaying\b/);
   });
 
-  test('ab dem 6. Dezember sind alle sechs offen; nach Level 6 „Weitere Level folgen.“', async ({ page }) => {
-    const store: Record<string, unknown> = {};
-    for (const l of LEVELS) store[`best.l${l.n}`] = { moves: l.moves, pushes: l.pushes };
-    await openGame(page, { date: '2026-12-24T18:00:00+01:00', store });
-    await expect(levels(page).getByText('6 von 6 Leveln geschafft. Weitere Level folgen.')).toBeVisible();
+  test('am 6. Dezember nach Level 6: Level 7 geht am 7. Dezember auf', async ({ page }) => {
+    await openGame(page, { date: '2026-12-06T18:00:00+01:00', store: levelsDone(6) });
+    await expect(levels(page).getByText('6 von 6 Leveln geschafft. Level 7 geht am 7. Dezember auf.')).toBeVisible();
+    await expect(levels(page).getByRole('link')).toHaveCount(0);
+  });
+
+  test('ab dem 12. Dezember sind alle zwölf offen; danach „Weitere Level folgen.“', async ({ page }) => {
+    await openGame(page, { date: '2026-12-24T18:00:00+01:00', store: levelsDone(12) });
+    await expect(levels(page).getByText('12 von 12 Leveln geschafft. Weitere Level folgen.')).toBeVisible();
+  });
+});
+
+test.describe('Schranke und Schalter (ab Level 7)', () => {
+  const DEC7 = '2026-12-07T08:00:00+01:00';
+  /** Warnfarbe von Schalter und Schrankenpfosten (HAZ in kaje.ts); der Schalter ist flach und hat sie genau */
+  const HAZ = [240, 180, 41] as const;
+
+  test('Levelwahl: „2 Kisten mit Schranke“ auf der Karte von Level 7', async ({ page }) => {
+    await openGame(page, { hash: '#level', date: DEC7, store: levelsDone(6) });
+    await expect(page.locator('#level-7')).toContainText('2 Kisten mit Schranke, kürzester Weg 34 Züge');
+    await expect(page.locator('#level-8')).toContainText('3 Kisten, kürzester Weg 34 Züge');
+  });
+
+  test('Level 7: Schalter gezeichnet, die geschlossene Schranke hält Frauke auf und sagt warum', async ({ page }) => {
+    const errors = watchErrors(page);
+    await openGame(page, { hash: '#level-7', date: DEC7, store: levelsDone(6) });
+    await expect(page.getByRole('heading', { level: 2, name: 'Level 7: Schlagbaum' })).toBeVisible();
+    expect(await colourCount(page, '#spiel canvas', HAZ)).toBeGreaterThan(0);
+    await playLurd(page, 'rrrrrd');
+    await expect(sign(page)).toHaveText(
+      'Die Schranke ist zu. Sie geht auf, solange eine Kiste auf dem Schalter steht.',
+    );
+    await expect(page.locator('[data-ks="count"]')).toHaveText('5 Züge');
+    expect(errors).toEqual([]);
+  });
+
+  test('Level 7 mit der gespeicherten Lösung: eine Kiste auf den Schalter, die andere durch die Schranke', async ({
+    page,
+  }) => {
+    await openGame(page, { hash: '#level-7', date: DEC7, store: levelsDone(6) });
+    const l = level(7);
+    await playLurd(page, l.sol);
+    await expect(sign(page)).toHaveText(`Geschafft! ${l.moves} Züge, kürzer geht es nicht.`);
+    expect(await stored(page, 'best.l7')).toBe(JSON.stringify({ moves: l.moves, pushes: l.pushes }));
+  });
+
+  test('Level 8 ohne Schranke: kein Schalter im Bild', async ({ page }) => {
+    await openGame(page, { hash: '#level-8', date: '2026-12-08T08:00:00+01:00', store: levelsDone(7) });
+    await expect(page.getByRole('heading', { level: 2, name: 'Level 8: Kaimauer' })).toBeVisible();
+    expect(await colourCount(page, '#spiel canvas', HAZ)).toBe(0);
+  });
+
+  test('Level 12 schließt Kapitel 1 ab', async ({ page }) => {
+    await openGame(page, { hash: '#level-12', date: '2026-12-12T08:00:00+01:00', store: levelsDone(11) });
+    const l = level(12);
+    await playLurd(page, l.sol);
+    await expect(sign(page)).toHaveText(
+      `Geschafft! ${l.moves} Züge, kürzer geht es nicht. Kapitel 1 „Am Kai“ ist geschafft.`,
+    );
+    await expect(screen(page, 'spiel').getByRole('link', { name: 'Zur Levelwahl' })).toHaveAttribute('href', '#level');
   });
 });
 

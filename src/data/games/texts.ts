@@ -6,6 +6,7 @@ import type { CardState } from '../../lib/games/sokoban/progress';
 import type { MsgKey } from '../../lib/games/sokoban/state';
 import { LESSONS, type Lesson } from './lessons';
 import { type Pack, WORD } from './packs';
+import { CHAPTERS } from './teaser';
 
 /** Was ein Text von einer Lektion oder einem Level braucht */
 type Named = Pick<Lesson, 'n' | 'title'>;
@@ -13,6 +14,7 @@ type Named = Pick<Lesson, 'n' | 'title'>;
 /** Schild-Texte ohne Sieg (mit Zahlen, siehe winText); ohne Meldung bleibt das Schild leer */
 export const SIGN = {
   blocked: 'Dahinter ist kein Platz für die Kiste.',
+  gate: 'Die Schranke ist zu. Sie geht auf, solange eine Kiste auf dem Schalter steht.',
   stuck: 'Diese Kiste kommt hier nicht mehr weg. Mit „Zug zurück“ geht es weiter.',
   unsolvable: 'So geht es nicht mehr auf. Mit „Zug zurück“ ein paar Schritte zurück.',
   atStart: 'Ganz am Anfang, weiter zurück geht es nicht.',
@@ -30,6 +32,12 @@ export const SHOWN_WIN_LEVEL = 'So geht es. Jetzt du? „Nochmal“ startet das 
 
 /** Zusatz nach dem Sieg in der letzten Lektion */
 export const FINALE = ' Damit ist die Einführung geschafft.';
+
+/** Zusatz nach dem Sieg im letzten Level eines Kapitels, wörtlich aus dem Entwurf */
+export function chapterDone(n: number): string {
+  const c = CHAPTERS.find((x) => x.to === n);
+  return c ? ` Kapitel ${c.n} „${c.title}“ ist geschafft.` : '';
+}
 
 /** Ist n die letzte Lektion der Einführung? */
 export const isFinale = (n: number): boolean => n === LESSONS.length;
@@ -51,7 +59,8 @@ export function signText(
   pack: Pack = 'e',
 ): string {
   if (key === null) return '';
-  if (key === 'win') return winText(moves, lesson.moves, pack === 'e' && isFinale(lesson.n));
+  if (key === 'win' && pack === 'l') return winText(moves, lesson.moves, false) + chapterDone(lesson.n);
+  if (key === 'win') return winText(moves, lesson.moves, isFinale(lesson.n));
   if (key === 'shownWin' && pack === 'l') return SHOWN_WIN_LEVEL;
   return SIGN[key];
 }
@@ -133,9 +142,12 @@ export const continueText = (started: boolean, n: number, repeat = false): strin
 /** Bild einer Lektion auf dem Startbildschirm */
 export const sceneLabel = (lesson: Pick<Lesson, 'n' | 'title'>): string => `${lessonName(lesson)} als Bild`;
 
-/** Unterzeile einer Lektionskarte */
-export const cardTag = (boxes: number, moves: number): string =>
-  `${boxes === 1 ? '1 Kiste' : `${boxes} Kisten`}, kürzester Weg ${moves} Züge`;
+/** Spielelement eines Levels in der Kartenzeile, wörtlich aus dem Entwurf */
+export const EL_NAME = { schranke: 'mit Schranke' } as const;
+
+/** Unterzeile einer Lektions- oder Levelkarte, bei Leveln mit Element („2 Kisten mit Schranke, …“) */
+export const cardTag = (boxes: number, moves: number, el?: 'schranke'): string =>
+  `${boxes === 1 ? '1 Kiste' : `${boxes} Kisten`}${el ? ` ${EL_NAME[el]}` : ''}, kürzester Weg ${moves} Züge`;
 
 /** Pille neben „Einführung“ in der Levelwahl: derselbe Haken wie auf dem Startbildschirm */
 export const introPill = (count: number, complete: boolean): string => (complete ? INTRO.done : `${count} Lektionen`);

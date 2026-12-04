@@ -2,7 +2,7 @@
 
 Ein ruhiges Denkspiel von [mitwachsen-spiele.de](https://www.mitwachsen-spiele.de/): Frauke schiebt Kisten an einem Hafenkai auf die gelben Felder. Ohne Uhr, ohne Leben, ohne Werbung, kostenlos im Browser und als App auf Handy und Tablet, auch ohne Internet. Unter https://kistenschieber.mitwachsen-spiele.de/.
 
-Spielbar ist die Einführung mit 15 Lektionen, die Schritt für Schritt zeigen, wie Kisten sich schieben lassen und wo sie festsitzen, und danach die ersten sechs Level aus Kapitel 1 „Am Kai“ als Adventskalender: Level N geht am N. Dezember 2026 um 0 Uhr deutscher Zeit auf. Dazu kommen Startbildschirm, Levelwahl und Einstellungen. Die Level 7 bis 24 (mit Schranke, Schalter, Bodenluke und Tor) folgen.
+Spielbar ist die Einführung mit 15 Lektionen, die Schritt für Schritt zeigen, wie Kisten sich schieben lassen und wo sie festsitzen, und danach Kapitel 1 „Am Kai“ mit zwölf Leveln als Adventskalender: Level N geht am N. Dezember 2026 um 0 Uhr deutscher Zeit auf, ab Level 7 mit Schranke und Schalter. Dazu kommen Startbildschirm, Levelwahl und Einstellungen. Kapitel 2 mit den Leveln 13 bis 24 (mit Bodenluke und Tor) folgt.
 
 Gebaut mit [Astro](https://astro.build), ausgeliefert als statische Seite über GitHub Pages. Vorlage ist das Artefakt „Kistenschieber“ (Entwurf mit Menüführung, Grafik, Stil und Figur); Vorbild für Gates, App und Service Worker ist [mitwachsen-spiele/weltenbummler](https://github.com/mitwachsen-spiele/weltenbummler).
 
