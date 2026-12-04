@@ -23,6 +23,7 @@ import { watchTouch } from './ks-touch';
 import { Sfx } from './sfx';
 import { type ScreenLock, watchWakeLock } from './wake-lock';
 import { type GameMoment, type Screen as Section, SAFE_EVENT } from './pwa-moment';
+import { watchVersion } from './ks-version';
 
 class KsKistenschieber extends HTMLElement {
   private globals: AbortController | null = null;
@@ -54,6 +55,7 @@ class KsKistenschieber extends HTMLElement {
     this.sfx.muted = this.settings.ton === 'aus';
     this.cam = this.makeCam();
     watchTouch(signal);
+    watchVersion(this, signal);
     this.wake = watchWakeLock(signal);
     const host = this.makeHost();
     this.start = new StartScreen(this.section('start'), host);

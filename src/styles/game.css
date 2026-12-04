@@ -561,6 +561,13 @@ a.btn:hover {
 .setgroup .note {
   margin: -4px 0 6px;
 }
+/* Version (Issue #37): Knopf so breit wie sein Text, leere Statuszeile ohne Platz */
+.setgroup.version .btn {
+  justify-self: start;
+}
+.setgroup.version [data-ks='version-status']:empty {
+  display: none;
+}
 .cam {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) 3.2em;
@@ -994,6 +1001,16 @@ html:not(.touch) .gacts {
   align-items: center;
   width: 100%;
 }
+/* Neue Version bereit (Issue #37): unter der Notiz, abgesetzt, ein normaler Knopf (kein Gold) */
+.ks dialog.menu .update:not([hidden]) {
+  display: grid;
+  gap: 8px;
+  padding-top: 10px;
+  border-top: 2px solid var(--frame);
+}
+.ks dialog.menu .update p {
+  margin: 0;
+}
 /* Quer auf dem Handy: zwei Spalten, damit alle Einträge ohne Scrollen sichtbar sind */
 @media (orientation: landscape) and (max-height: 500px) {
   .ks dialog.menu {
@@ -1006,7 +1023,8 @@ html:not(.touch) .gacts {
     gap: 6px 10px;
   }
   .ks dialog.menu h2,
-  .ks dialog.menu .note {
+  .ks dialog.menu .note,
+  .ks dialog.menu .update {
     grid-column: 1 / -1;
   }
   .ks dialog.menu h2 {

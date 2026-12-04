@@ -28,7 +28,18 @@ import {
 } from '../../lib/games/sokoban/state';
 import { KAJE_DECO } from '../../data/games/kaje';
 import { COUNTS, type Pack, PUZZLES, type Puzzle } from '../../data/games/packs';
-import { countText, fieldLabel, menuNote, menuSkip, nextText, puzzleName, signText } from '../../data/games/texts';
+import {
+  countText,
+  fieldLabel,
+  menuNote,
+  menuSkip,
+  menuUpdate,
+  menuUpdateNow,
+  nextText,
+  puzzleName,
+  signText,
+} from '../../data/games/texts';
+import { VERSION_NOW_EVENT } from './pwa-moment';
 import { type KeyAction, keepsKey, keyAction, isTap, padAngles, tapAt } from './ks-input';
 import { nextHash } from './ks-router';
 import { type Cue, cues } from './ks-sound';
@@ -67,6 +78,8 @@ export class GameScreen {
   private readonly menuTitle: HTMLElement;
   private readonly menuSkip: HTMLElement;
   private readonly menuNote: HTMLElement;
+  private readonly menuUpdate: HTMLElement;
+  private readonly menuUpdateNow: HTMLElement;
   private readonly pad: HTMLElement;
   private pack: Pack = 'e';
   private lesson: Puzzle = PUZZLES.e[0]!;
@@ -107,6 +120,8 @@ export class GameScreen {
     this.menuTitle = need(this.dialog, 'h2');
     this.menuSkip = need(this.dialog, '[data-menu="skip"]');
     this.menuNote = need(this.dialog, '.note');
+    this.menuUpdate = need(this.dialog, '[data-ks="menu-update-note"]');
+    this.menuUpdateNow = need(this.dialog, '[data-menu="update"]');
     this.pad = need(root, '.pad');
     this.extras = later(() =>
       import('./ks-menu').then((m) => {
@@ -126,6 +141,8 @@ export class GameScreen {
       tip: () => this.apply(tip(this.g)),
       solution: () => this.apply(showSolution(this.g, performance.now())),
       skip: () => this.skip(),
+      // Neue Version sofort: die Anmeldung übernimmt sie und lädt neu, die Lektion beginnt neu (ks-version.ts)
+      update: () => document.dispatchEvent(new CustomEvent(VERSION_NOW_EVENT)),
     };
     for (const b of this.dialog.querySelectorAll<HTMLButtonElement>('button[data-menu]'))
       b.addEventListener(
@@ -165,6 +182,8 @@ export class GameScreen {
     this.menuTitle.textContent = name;
     this.menuSkip.textContent = menuSkip(pack);
     this.menuNote.textContent = menuNote(pack);
+    this.menuUpdate.textContent = menuUpdate(pack);
+    this.menuUpdateNow.textContent = menuUpdateNow(pack);
     this.canvas.setAttribute('aria-label', fieldLabel(this.lesson, pack));
     const next = this.nextHash();
     this.next.href = next;

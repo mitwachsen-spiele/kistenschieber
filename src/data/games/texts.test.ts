@@ -16,6 +16,11 @@ import {
   MENU,
   PAD,
   SIGN,
+  VERSION,
+  VERSION_STATUS,
+  menuUpdate,
+  menuUpdateNow,
+  versionText,
   cardTag,
   chapterDone,
   continueText,
@@ -267,5 +272,27 @@ describe('Menü und Steuerkreuz', () => {
 
   it('Steuerkreuz: Gruppe „Laufen“, Knöpfe Hoch, Links, Rechts, Runter', () => {
     expect(PAD).toEqual({ group: 'Laufen', up: 'Hoch', left: 'Links', right: 'Rechts', down: 'Runter' });
+  });
+});
+
+describe('Version (Issue #37)', () => {
+  it('Versionszeile in deutscher Zeit, auch im Sommer und um Mitternacht UTC', () => {
+    expect(versionText(new Date('2026-12-04T09:12:00Z'))).toBe('Version vom 4. Dezember 2026, 10:12 Uhr');
+    expect(versionText(new Date('2027-07-01T22:05:00Z'))).toBe('Version vom 2. Juli 2027, 00:05 Uhr');
+  });
+
+  it('Stand, Knopf und Hinweis in den Einstellungen', () => {
+    expect(VERSION_STATUS.idle).toBe('');
+    expect(VERSION_STATUS.current).toBe('Das ist die neueste Version.');
+    expect(VERSION_STATUS.waiting).toBe('Eine neue Version ist bereit. Sie startet gleich von selbst.');
+    expect(VERSION.check).toBe('Nach neuer Version suchen');
+    expect(VERSION.note).toContain('nie mitten in einem Level');
+  });
+
+  it('Menü: wann sie startet und der Knopf, je Paket', () => {
+    expect(menuUpdate('l')).toBe('Eine neue Version ist bereit. Sie startet nach diesem Level.');
+    expect(menuUpdate('e')).toBe('Eine neue Version ist bereit. Sie startet nach dieser Lektion.');
+    expect(menuUpdateNow('l')).toBe('Jetzt starten (das Level beginnt neu)');
+    expect(menuUpdateNow('e')).toBe('Jetzt starten (die Lektion beginnt neu)');
   });
 });

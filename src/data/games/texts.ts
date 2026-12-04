@@ -116,6 +116,38 @@ export const menuSkip = (pack: Pack): string => `${WORD[pack]} überspringen`;
 export const menuNote = (pack: Pack): string =>
   `Überspringen und „Lösung zeigen“ machen ${pack === 'e' ? 'die nächste Lektion' : 'das nächste Level'} frei. Zurückkommen geht jederzeit über „${MENU.level}“.`;
 
+/**
+ * Menü im Spiel, nur wenn eine neue Version wartet (Issue #37, nicht im Entwurf): wann sie von selbst startet, und der
+ * Knopf, sie sofort zu starten
+ */
+export const menuUpdate = (pack: Pack): string =>
+  `Eine neue Version ist bereit. Sie startet nach ${pack === 'e' ? 'dieser Lektion' : 'diesem Level'}.`;
+export const menuUpdateNow = (pack: Pack): string =>
+  `Jetzt starten (${pack === 'e' ? 'die Lektion beginnt' : 'das Level beginnt'} neu)`;
+
+/** Einstellungen, Gruppe „Version“ (Issue #37, nicht im Entwurf) */
+export const VERSION = {
+  title: 'Version',
+  check: 'Nach neuer Version suchen',
+  note: 'Neue Versionen kommen von selbst, aber nie mitten in einem Level: auf dem Startbildschirm, in der Levelwahl, hier in den Einstellungen oder nach „Geschafft!“.',
+} as const;
+
+/** Stand der Version unter der Versionszeile; ohne Stand (nichts gefragt) leer */
+export const VERSION_STATUS = {
+  idle: '',
+  checking: 'Suche nach einer neuen Version …',
+  current: 'Das ist die neueste Version.',
+  loading: 'Eine neue Version wird geladen …',
+  waiting: 'Eine neue Version ist bereit. Sie startet gleich von selbst.',
+} as const;
+
+/** Versionszeile aus dem Zeitpunkt des Builds, in deutscher Zeit: „Version vom 4. Dezember 2026, 10:12 Uhr“ */
+export function versionText(built: Date): string {
+  const part = (o: Intl.DateTimeFormatOptions) =>
+    new Intl.DateTimeFormat('de-DE', { timeZone: 'Europe/Berlin', ...o }).format(built);
+  return `Version vom ${part({ day: 'numeric', month: 'long', year: 'numeric' })}, ${part({ hour: '2-digit', minute: '2-digit' })} Uhr`;
+}
+
 /** Steuerkreuz: Name der Gruppe und der vier Knöpfe */
 export const PAD = { group: 'Laufen', up: 'Hoch', left: 'Links', right: 'Rechts', down: 'Runter' } as const;
 
