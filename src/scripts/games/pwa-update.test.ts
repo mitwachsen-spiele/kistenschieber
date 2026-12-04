@@ -9,6 +9,7 @@ import {
   safeMoment,
   shouldApply,
   shouldReload,
+  versionState,
   type Chance,
   type Moment,
   type Takeover,
@@ -103,5 +104,22 @@ describe('Anmeldung', () => {
     const opts = registrationOptions('/');
     expect(opts).toEqual({ scope: '/', updateViaCache: 'none' });
     expect(opts.updateViaCache).not.toBe('all');
+  });
+});
+
+describe('Stand der Version für Einstellungen und Menü', () => {
+  const none = { waiting: false, installing: false, checking: false, checked: false };
+
+  it('nichts bekannt, fragt, keine neuere da', () => {
+    expect(versionState(none)).toBe('idle');
+    expect(versionState({ ...none, checking: true })).toBe('checking');
+    expect(versionState({ ...none, checked: true })).toBe('current');
+    expect(versionState({ ...none, checking: true, checked: true })).toBe('checking');
+  });
+
+  it('eine ladende Version geht vor der Frage, eine wartende vor allem', () => {
+    expect(versionState({ ...none, installing: true, checking: true })).toBe('loading');
+    expect(versionState({ waiting: true, installing: true, checking: true, checked: true })).toBe('waiting');
+    expect(versionState({ ...none, waiting: true })).toBe('waiting');
   });
 });

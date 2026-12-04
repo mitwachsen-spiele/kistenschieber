@@ -22,7 +22,7 @@ Umgesetzt ist es in reinen, getesteten Teilen und einer Web Component:
 | Ton: welcher Zustandswechsel welchen Ton auslöst, wie die Töne klingen; gespielt per WebAudio | [`src/scripts/games/ks-sound.ts`](../../src/scripts/games/ks-sound.ts), [`sfx.ts`](../../src/scripts/games/sfx.ts) | `ks-sound.test.ts`, `e2e/sound.spec.ts` |
 | Speichern | [`src/scripts/games/ks-save.ts`](../../src/scripts/games/ks-save.ts) | `ks-save.test.ts` |
 | Bildschirm bleibt an | [`src/scripts/games/wake-lock.ts`](../../src/scripts/games/wake-lock.ts) | `wake-lock.test.ts` |
-| App-Updates an sicheren Stellen | [`src/scripts/games/pwa-update.ts`](../../src/scripts/games/pwa-update.ts), [`pwa-moment.ts`](../../src/scripts/games/pwa-moment.ts) | `pwa-update.test.ts`, `e2e/pwa-update.spec.ts` |
+| App-Updates an sicheren Stellen, Stand der Version in Einstellungen und Menü | [`src/scripts/games/pwa-update.ts`](../../src/scripts/games/pwa-update.ts), [`pwa-moment.ts`](../../src/scripts/games/pwa-moment.ts), [`ks-version.ts`](../../src/scripts/games/ks-version.ts) | `pwa-update.test.ts`, `e2e/pwa-update.spec.ts` |
 | Web Component, Bildschirme, Spielfeld, Menü, Zeichnen | [`ks-kistenschieber.ts`](../../src/scripts/games/ks-kistenschieber.ts), [`ks-screens.ts`](../../src/scripts/games/ks-screens.ts), [`ks-game.ts`](../../src/scripts/games/ks-game.ts), [`ks-menu.ts`](../../src/scripts/games/ks-menu.ts) (nachgeladen: Konfetti), [`render/`](../../src/scripts/games/render/) | Browser-Tests `e2e/site.spec.ts`, `e2e/game.spec.ts`, `e2e/levels.spec.ts`, `e2e/touch.spec.ts`, `e2e/a11y.spec.ts` |
 | Alle Bildschirme als HTML | [`src/components/KistenschieberGame.astro`](../../src/components/KistenschieberGame.astro) | „ohne JavaScript“ in `e2e/site.spec.ts` |
 
@@ -140,7 +140,7 @@ Das Spiel lässt sich als App auf den Home-Bildschirm legen und startet danach a
 
 ### Updates an sicheren Stellen
 
-Rein in `pwa-update.ts` (Daten für den Kern in `pwa-moment.ts`), angewandt in `pwa-register.ts`. Kein Hinweis für das Kind, Eltern müssen nichts tun.
+Rein in `pwa-update.ts` (Daten für den Kern in `pwa-moment.ts`), angewandt in `pwa-register.ts`. Eltern müssen nichts tun; sichtbar ist der Stand nur in den Einstellungen und, wenn eine Version wartet, im Menü (Issue #37, `ks-version.ts`).
 
 | Regel | Test |
 | --- | --- |
@@ -150,6 +150,8 @@ Rein in `pwa-update.ts` (Daten für den Kern in `pwa-moment.ts`), angewandt in `
 | **Neu laden:** Sobald die neue Version übernimmt, prüft die Seite den Moment noch einmal und lädt dann einmal neu; nach „Geschafft!“ mit der nächsten Lektion, wie nach „Weiter“. Hat das Kind dazwischen eine Lektion geöffnet, erst beim nächsten sicheren Moment | `pwa-update.test.ts`, `e2e/pwa-update.spec.ts` |
 | **Keine Schleife:** neu geladen nur auf eigene Bitte und höchstens einmal in `APPLY_GAP` (10 Minuten) | `pwa-update.test.ts` |
 | **Mehrere Tabs:** Ein zweiter, alter Tab spielt ungestört weiter und bekommt seinen alten nachgeladenen Teil bis zuletzt | `sw.test.ts`, `e2e/pwa-update.spec.ts` |
+| **Version in den Einstellungen:** Gruppe „Version“ mit „Version vom T. Monat JJJJ, hh:mm Uhr“ (Zeitpunkt des Builds, deutsche Zeit) und dem Satz, wann neue Versionen von selbst kommen. Mit Service Worker dazu der Stand (`kistenschieber-version`: „Suche nach einer neuen Version …“, „Das ist die neueste Version.“, „Eine neue Version wird geladen …“, „Eine neue Version ist bereit. Sie startet gleich von selbst.“; ohne Stand leer) und der Knopf „Nach neuer Version suchen“ (gesperrt, solange gefragt oder geladen wird). Eine gefundene Version startet hier von selbst, weil die Einstellungen ein sicherer Moment sind. Ohne Service Worker nur die Versionszeile | `texts.test.ts`, `pwa-update.test.ts`, „Version“ in `e2e/site.spec.ts`, „Einstellungen“ in `e2e/pwa-update.spec.ts` |
+| **Neue Version im Menü:** Nur wenn eine Version wartet, steht im Menü des Spiels unter der Notiz „Eine neue Version ist bereit. Sie startet nach dieser Lektion.“ (im Level „… nach diesem Level.“) und der normale Knopf (kein Gold) „Jetzt starten (die Lektion beginnt neu)“ bzw. „… (das Level beginnt neu)“. Er übernimmt die Version sofort und lädt neu, auch mitten in der Lektion; die Seite kommt mit derselben Lektion von vorn zurück | `texts.test.ts`, „Menü in der Lektion“ in `e2e/pwa-update.spec.ts` |
 
 Der Browser-Test arbeitet mit zwei echten Fassungen der Seite: `e2e/versions.ts` leitet vor dem Test aus `dist/` eine zweite ab, deren nachgeladener Teil `ks-menu` einen neuen Namen bekommt (`e2e/versions-dirs.ts`); der Test-Server `e2e/serve.ts` liefert sie mit dem Cookie `ks-version`.
 
@@ -193,7 +195,7 @@ Alles liegt nur im `localStorage` des Geräts, jeder Schlüssel mit dem Präfix 
 | Spielfeld | Titel „Lektion N: Titel“ und Zähler „N Züge“; das Feld (Canvas `role=img`, fokussierbar, beschriftet), das Schild (`aria-live`) und nach dem Sieg „Weiter …“ und „Nochmal“, unten „Menü“ und „Zug zurück“ übereinander neben dem Steuerkreuz (Tipp im Menü und mit H). Hochkant oben Titel und Zähler, Knöpfe unter dem Feld, die Insel unten im Himmel direkt über den Knöpfen, Schild und Knöpfe nach dem Sieg im Himmel direkt über der Insel; quer hat das Feld die ganze Höhe, daneben auf der Seite der Hand eine Spalte mit Titel und Zähler oben, Schild und Knöpfen darunter, „Menü“, „Zug zurück“ und Steuerkreuz unten. Safe Areas, kein Zoom per Doppeltipp, kein Ziehen zum Neuladen |
 | Konfetti | Nach einem eigenen Sieg 18 Teilchen je Kiste in den Farben des Kais, verglühen nach 1,4 s; „Zug zurück“, „Neu starten“ und „Nochmal“ räumen es sofort weg |
 | Levelwahl | Überschrift „Level wählen“ (Tab-Titel ebenso, Hash `#level`) mit Leittext samt „Die Level gehen wie ein Adventskalender auf: Level 1 am 1. Dezember, dann jeden Tag eins mehr.“; „Einführung“ mit Pille „15 Lektionen“ bzw. „✓ geschafft“ (dieselbe Regel und derselbe Haken wie auf dem Startbildschirm); je Lektion eine Karte mit Vorschau, Titel, Kistenzahl (bei Leveln mit Element „2 Kisten mit Schranke“, „… mit Luke“, „… mit Schranke und Luke“) und kürzestem Weg, Zeile je Status (✓ geschafft, ↷ übersprungen, mit Lösung gesehen, „Noch zu“ ausgegraut); die Lektion, die dran ist, mit goldenem Rahmen. Darunter „Kapitel 1: Am Kai“ mit Pille „Level 1 bis 12, 2 bis 3 Kisten“ und „Kapitel 2: Im Speicher“ mit „Level 13 bis 24, 3 bis 5 Kisten“, je mit eigenem Raster seiner Level-Karten; ein Level vor seinem Tag sagt „Geht am N. Dezember auf“. Zuletzt die gestrichelte Ankündigung „Weitere Level“ mit Pille „kommen bald“ und „Noch nicht spielbar.“, ohne Kapitel und ohne Links |
-| Einstellungen | „Ansicht“ mit den Reglern Drehung und Neigung und Vorschau, „Ton“ (An oder Aus, auf allen Geräten), „Bedienung“ (Handwahl, nur mit Touch), „Als App installieren“ mit der Anleitung aus dem Entwurf |
+| Einstellungen | „Ansicht“ mit den Reglern Drehung und Neigung und Vorschau, „Ton“ (An oder Aus, auf allen Geräten), „Bedienung“ (Handwahl, nur mit Touch), „Als App installieren“ mit der Anleitung aus dem Entwurf, „Version“ (siehe „Updates an sicheren Stellen“) |
 | Dunkel | Mit `prefers-color-scheme: dark` wechseln Himmel, Flächen und Rahmen; Knöpfe, Schild und Zähler bleiben hell mit dunkler Schrift; nur „Level wählen“ und „Einstellungen“ auf dem Start liegen dunkel (`--card`, Rand `--frame`), damit Gold der einzige starke Akzent bleibt |
 
 ## Bewusst anders als im Entwurf
@@ -216,6 +218,7 @@ Alles liegt nur im `localStorage` des Geräts, jeder Schlüssel mit dem Präfix 
 - Kein Knopf „Tipp“ unter dem Feld (nur Menü und H), damit unten Platz bleibt; der Tipp zeigt nur seinen einen türkisen Pfeil statt aller Richtungen der Kiste (im Entwurf las sich das auf dem Handy wie „hoch oder runter“), und das Schild sagt kürzer „Tipp: Diese Kiste in Pfeilrichtung schieben.“ (Issue #14).
 - Kein Wischen (Issue #12): Im Entwurf machte ein Wisch einen Schritt, und das Feld fing jeden Finger ab (`touch-action: none`, Seite `overflow: hidden`), sodass auf Handy und Tablet nichts scrollte. Hier laufen Antippen und Steuerkreuz, ein Wisch tut nichts, und die Seite darf scrollen; die Beschriftung des Felds sagt „Antippen oder Pfeiltasten bewegen die Figur.“
 - Ton (Issue #9) gibt es im Entwurf nicht: die Gruppe „Ton“ in den Einstellungen, ihr Hinweis und im Leittext „der Ton“ sind neu.
+- Die Gruppe „Version“ in den Einstellungen und der Hinweis auf eine wartende Version im Menü (Issue #37) gibt es im Entwurf nicht, ihre Texte sind neu.
 - Kein Sprunglink auf der Spielseite: `#inhalt` wäre ein unbekannter Hash und führte zum Start, vor dem Inhalt steht nichts.
 
 ## Haken für die Browser-Tests

@@ -22,7 +22,7 @@ export const RULES: Rule[] = [
     pages: /^index\.html$/,
     // Kommt es schon beim Laden, meldet das Gate es (dann wäre es nicht nachgeladen)
     parts: [{ chunks: /\/pwa-register\.[\w-]+\.js$/ }, { chunks: /\/ks-menu\.[\w-]+\.js$/ }],
-    budget: 3.1 * 1024, // gemessen 2,8 KB (2888 B, Schritt 9)
+    budget: 4.1 * 1024, // gemessen 3,7 KB (3754 B, Issue #37)
     forbidden: THREE,
   },
   {

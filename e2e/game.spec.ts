@@ -410,7 +410,9 @@ test.describe('Menü', () => {
     await expect(d).toBeVisible();
     await expect(d).toHaveAttribute('aria-labelledby', 'menu-title');
     await expect(d.getByRole('heading', { level: 2 })).toHaveText('Lektion 1: Erster Schubs');
-    const entries = d.locator('button, a');
+    // Sichtbare Einträge; der Hinweis auf eine neue Version (Issue #37) ist ohne wartende Version verborgen
+    await expect(d.locator('[data-ks="menu-update"]')).toBeHidden();
+    const entries = d.locator('button:visible, a:visible');
     await expect(entries).toHaveText([
       'Weiterspielen',
       'Neu starten',

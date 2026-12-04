@@ -234,6 +234,24 @@ test.describe('Einstellungen', () => {
     await expect(left).toHaveAttribute('aria-pressed', 'true');
   });
 
+  test('Version: die Zeile mit dem Tag des Builds; ohne Service Worker kein Knopf, kein Stand, kein Hinweis im Menü', async ({
+    page,
+  }) => {
+    await openGame(page, { hash: '#einstellungen' });
+    const group = page.locator('section.setgroup.version');
+    await expect(group.getByRole('heading', { level: 2, name: 'Version' })).toBeVisible();
+    await expect(group.locator('[data-ks="version"]')).toHaveText(
+      /^Version vom \d{1,2}\. [A-ZÄÖÜa-zäöü]+ \d{4}, \d{2}:\d{2} Uhr$/,
+    );
+    await expect(group.getByText('Neue Versionen kommen von selbst, aber nie mitten in einem Level')).toBeVisible();
+    await expect(group.getByRole('button', { name: 'Nach neuer Version suchen' })).toBeHidden();
+    await expect(group.locator('[data-ks="version-status"]')).toBeHidden();
+    await page.evaluate(() => (location.hash = '#lektion-1'));
+    await page.getByRole('button', { name: 'Menü' }).click();
+    await expect(page.locator('#spiel dialog.menu')).toBeVisible();
+    await expect(page.locator('[data-ks="menu-update"]')).toBeHidden();
+  });
+
   test('der Abschnitt „Als App installieren“ steht im Browser da, wörtlich', async ({ page }) => {
     await openGame(page, { hash: '#einstellungen' });
     await expect(page.getByRole('heading', { name: 'Als App installieren' })).toBeVisible();

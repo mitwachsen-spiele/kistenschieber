@@ -10,10 +10,20 @@
 // Pause zurück. Nach einem Auslöser bleibt ein kurzes Fenster offen, damit eine Version, die erst jetzt geladen wird,
 // noch zählt. Spezifikation: docs/specs/kistenschieber.md („App“).
 
-import type { Moment } from './pwa-moment';
+import type { Moment, VersionState } from './pwa-moment';
 
 // Daten und Typen, die auch der Kern braucht, stehen in pwa-moment.ts
-export { SAFE_EVENT, WIN_MS, type GameMoment, type Moment, type Screen } from './pwa-moment';
+export {
+  SAFE_EVENT,
+  VERSION_CHECK_EVENT,
+  VERSION_EVENT,
+  VERSION_NOW_EVENT,
+  WIN_MS,
+  type GameMoment,
+  type Moment,
+  type Screen,
+  type VersionState,
+} from './pwa-moment';
 
 const MIN = 60_000;
 export const LONG_PAUSE = 30 * MIN; // so lange verborgen, und beim Zurückkommen wird nach einer neuen Version gefragt
@@ -68,3 +78,18 @@ export function shouldReload(t: Takeover): boolean {
  * Version zurück, und alle Mühe an den sicheren Stellen ginge ins Leere.
  */
 export const registrationOptions = (scope: string): RegistrationOptions => ({ scope, updateViaCache: 'none' });
+
+export type VersionFacts = {
+  waiting: boolean; // eine neue Version ist geladen und wartet
+  installing: boolean; // eine neue Version lädt gerade
+  checking: boolean; // die Frage nach einer neuen Version läuft
+  checked: boolean; // seit dem Laden der Seite wurde schon einmal fertig gefragt
+};
+
+/** Was Einstellungen und Menü zeigen: eine wartende Version vor einer ladenden vor der laufenden Frage */
+export function versionState(f: VersionFacts): VersionState {
+  if (f.waiting) return 'waiting';
+  if (f.installing) return 'loading';
+  if (f.checking) return 'checking';
+  return f.checked ? 'current' : 'idle';
+}

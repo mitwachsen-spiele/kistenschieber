@@ -363,3 +363,61 @@ test('Ein zweiter, alter Tab spielt ungestört weiter bis „Geschafft!“ und b
   await expect.poll(() => cacheNames(page)).toEqual([v2.cache]);
   expect([...errors, ...otherErrors]).toEqual([]);
 });
+
+test('Einstellungen: „Nach neuer Version suchen“ sagt „Das ist die neueste Version.“, eine gefundene startet von selbst', async ({
+  page,
+  context,
+}) => {
+  const v2 = version('2');
+  const errors = watchErrors(page);
+  const loads = await openApp(page, '#einstellungen');
+  const group = page.locator('section.setgroup.version');
+  await expect(group.locator('[data-ks="version"]')).toHaveText(/^Version vom /);
+  const check = group.getByRole('button', { name: 'Nach neuer Version suchen' });
+  await check.click();
+  await expect(group.locator('[data-ks="version-status"]')).toHaveText('Das ist die neueste Version.');
+  expect(loads()).toBe(0);
+  // Fassung 2 geht live: Suchen findet sie, sie lädt und startet hier (ein sicherer Moment) von selbst
+  await goLive(context);
+  await check.click();
+  await expect.poll(loads, { timeout: 30_000 }).toBe(1);
+  await expect(page).toHaveURL(/\/#einstellungen$/);
+  await expect.poll(() => cacheNames(page)).toEqual([v2.cache]);
+  await settledOnce(page, loads);
+  expect(errors).toEqual([]);
+});
+
+test('Menü in der Lektion: Hinweis auf die wartende Fassung, „Jetzt starten“ lädt sofort neu, die Lektion beginnt neu', async ({
+  page,
+  context,
+}) => {
+  const v2 = version('2');
+  const errors = watchErrors(page);
+  const loads = await openApp(page, '#lektion-1');
+  await oneMove(page);
+  const menu = page.locator('#spiel dialog.menu');
+  const update = menu.locator('[data-ks="menu-update"]');
+  // Ohne neue Fassung kein Hinweis
+  await page.getByRole('button', { name: 'Menü' }).click();
+  await expect(menu).toBeVisible();
+  await expect(update).toBeHidden();
+  await page.keyboard.press('Escape');
+  await expect(menu).toBeHidden();
+  await goLive(context);
+  await askForUpdate(page);
+  await expect.poll(() => registration(page)).toEqual(WAITING);
+  expect(loads()).toBe(0);
+  await page.getByRole('button', { name: 'Menü' }).click();
+  await expect(update.getByText('Eine neue Version ist bereit. Sie startet nach dieser Lektion.')).toBeVisible();
+  // Ein normaler Knopf, kein Gold
+  const now = update.getByRole('button', { name: 'Jetzt starten (die Lektion beginnt neu)' });
+  await expect(now).not.toHaveClass(/\bprimary\b/);
+  await now.click();
+  await expect.poll(loads, { timeout: 30_000 }).toBe(1);
+  await expect(page).toHaveURL(/\/#lektion-1$/);
+  await settled(page);
+  await expect(page.locator('[data-ks="count"]')).toHaveText('0 Züge');
+  await expect.poll(() => cacheNames(page)).toEqual([v2.cache]);
+  await expect.poll(() => registration(page)).toEqual(ACTIVE);
+  expect(errors).toEqual([]);
+});

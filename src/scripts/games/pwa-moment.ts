@@ -20,3 +20,15 @@ export type Moment = {
 
 /** Was das Spiel selbst beiträgt (ks-kistenschieber.ts); den Rest weiß die Seite. `resume`: Hash nach dem Neuladen */
 export type GameMoment = Pick<Moment, 'screen' | 'won' | 'menuOpen'> & { resume: string | null };
+
+/**
+ * Stand der Version, wie ihn die Anmeldung (pwa-register.ts) meldet und Einstellungen und Menü zeigen: `idle` nichts
+ * bekannt, `checking` fragt nach, `current` keine neuere da, `loading` eine neue lädt, `waiting` eine neue ist bereit
+ */
+export type VersionState = 'idle' | 'checking' | 'current' | 'loading' | 'waiting';
+/** Die Anmeldung meldet einen neuen Stand (`detail`: VersionState) */
+export const VERSION_EVENT = 'kistenschieber-version';
+/** Das Spiel bittet: jetzt nach einer neuen Version fragen (Knopf in den Einstellungen) */
+export const VERSION_CHECK_EVENT = 'kistenschieber-version-suchen';
+/** Das Spiel bittet: die wartende Version sofort übernehmen und neu laden (Knopf im Menü) */
+export const VERSION_NOW_EVENT = 'kistenschieber-version-jetzt';
