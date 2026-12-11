@@ -157,6 +157,8 @@ function estimator(L: Level): (arr: readonly number[]) => number {
 export interface SolveRun {
   readonly result: Solution | null;
   readonly states: number;
+  /** Schübe der gefundenen Lösung (schubkürzest); 0, wenn schon gelöst; null ohne Lösung */
+  readonly pushes: number | null;
 }
 
 /**
@@ -173,13 +175,13 @@ export function solveRun(
   filled: readonly number[] = [],
 ): SolveRun {
   const done = (arr: readonly number[]) => solved(L, arr);
-  if (done(boxes)) return { result: { done: true }, states: 0 };
+  if (done(boxes)) return { result: { done: true }, states: 0, pushes: 0 };
   const est = estimator(L);
   const best = new Map([[keyOf(boxes, filled, norm(L, boxes, filled, p)), 0]]);
   const heap = new Heap();
   heap.push({ f: est(boxes), g: 0, arr: boxes, fl: filled, p, first: null, goal: false });
   for (let s = heap.pop(); s; s = heap.pop()) {
-    if (s.goal) return { result: s.first, states: best.size };
+    if (s.goal) return { result: s.first, states: best.size, pushes: s.g };
     const set = new Set(s.arr);
     const R = reach(L, blockers(L, set, s.fl), s.p);
     for (let bi = 0; bi < s.arr.length; bi++) {
@@ -193,14 +195,14 @@ export function solveRun(
         const known = best.get(key);
         if (known !== undefined && known <= g) continue;
         best.set(key, g);
-        if (best.size > cap) return { result: { unknown: true }, states: best.size };
+        if (best.size > cap) return { result: { unknown: true }, states: best.size, pushes: null };
         const h = est(na);
         if (h === Infinity) continue;
         heap.push({ f: g + h, g, arr: na, fl: nf, p: b, first: s.first ?? { box: bi, d }, goal: h === 0 && done(na) });
       }
     }
   }
-  return { result: null, states: best.size };
+  return { result: null, states: best.size, pushes: null };
 }
 
 /** Erster Schub einer schubkürzesten Lösung (siehe solveRun) */
