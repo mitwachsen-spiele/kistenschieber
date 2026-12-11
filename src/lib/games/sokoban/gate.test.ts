@@ -181,3 +181,27 @@ describe('Szene mit Schalter und Schranke', () => {
     expect(arrows.every((a) => a.kind === 'sel')).toBe(true);
   });
 });
+
+describe('Löser mit Figur auf der geschlossenen Schranke', () => {
+  // Level „Waage“ aus dem Entwurf: Frauke schiebt eine Kiste von der Schranke, während
+  // sie schließt, und steht dann selbst darauf. Diese Stellung zählte früher wie die Region daneben; dem Löser zu
+  // folgen kostete 86 statt 74 Schübe (Issue #51)
+  const WAAGE = '#########\n#@  # #.#\n# #$#   #\n# $ # $ #\n# $    ##\n##T##_ ##\n#  ##  ##\n#  ..# ##\n#########';
+
+  it('dem Löser Schub für Schub folgen gewinnt mit den kürzesten 74 Schüben und steht dabei auf der Schranke', () => {
+    const WL = parseLevel(WAAGE);
+    let g = newGame(WL);
+    let pushes = 0;
+    let onGate = false;
+    for (let r = solve(WL, g.boxes, g.p); r && 'box' in r; r = solve(WL, g.boxes, g.p)) {
+      const k = g.boxes[r.box]!;
+      const path = findPath(WL, blockers(WL, new Set(g.boxes)), g.p, k - (r.d[0] * WL.W + r.d[1]))!;
+      for (const d of [...path, r.d]) g = step(g, d).game;
+      pushes++;
+      onGate ||= WL.gates.has(g.p);
+    }
+    expect(solved(WL, g.boxes)).toBe(true);
+    expect(onGate).toBe(true);
+    expect(pushes).toBe(74);
+  });
+});

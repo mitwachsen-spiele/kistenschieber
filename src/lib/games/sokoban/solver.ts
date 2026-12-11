@@ -270,9 +270,16 @@ function estimateEach(each: readonly ReadonlyMap<number, number>[]): (arr: reado
   };
 }
 
+/**
+ * Region der Figur als kleinstes Feld darin. Steht die Figur auf der geschlossenen Schranke (sie hat gerade eine Kiste
+ * von dort geschoben), ist das eine eigene Stellung: Von dort kann sie noch schieben, wohin sie nach einem Schritt nicht
+ * mehr zurückkommt. Sie bekommt einen eigenen, negativen Schlüssel statt der Region daneben
+ */
 function norm(L: Level, arr: readonly number[], filled: readonly number[], p: number): number {
+  const block = blockers(L, new Set(arr), filled);
+  if (block.has(p)) return -1 - p;
   let m = Infinity;
-  for (const k of reach(L, blockers(L, new Set(arr), filled), p)) if (k < m) m = k;
+  for (const k of reach(L, block, p)) if (k < m) m = k;
   return m;
 }
 
