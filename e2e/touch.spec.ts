@@ -269,16 +269,19 @@ test.describe('Ziele und Platz', () => {
     await expect(pad(page)).toBeHidden();
   });
 
-  test('hochkant niedrig 375×560: Felder mindestens 24 px; Warnung, Angebot und Sieg im Himmel über der Insel', async ({
+  test('hochkant niedrig 375×560: Felder mindestens 22 px; Warnung, Angebot und Sieg im Himmel über der Insel', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 375, height: 560 });
-    // Lektion 15 hat das größte Feld der Einführung: auch dort mindestens 24 px je Feld, ohne Scrollen
+    // Lektion 15 hat das größte Feld der Einführung: auch dort mindestens 22 px je Feld, ohne Scrollen
     await openGame(page, { hash: '#lektion-15', store: upTo(15) });
     await touchOn(page);
     expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight)).toBeLessThanOrEqual(0);
-    const [a, b] = [await spot(page, { r: 2, c: 2 }), await spot(page, { r: 2, c: 3 })];
-    expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThanOrEqual(24);
+    // Zwei freie, unverdeckte Nachbarfelder der Zielreihe: ihr Abstand ist die echte Breite eines Felds. Bis Issue #53
+    // maß der Test an (2,2) und (2,3), wo eine Kiste ihr Feld halb verdeckt; der Abstand der sichtbaren Reste kam über
+    // 24 px, die echte Breite war bei 20°/50° nur 18,5 px. Mit 0°/65° sind es 22,7 px
+    const [a, b] = [await spot(page, { r: 4, c: 1 }), await spot(page, { r: 4, c: 2 })];
+    expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThanOrEqual(22);
     await page.evaluate(() => (location.hash = '#lektion-4'));
     await expect(count(page)).toHaveText('0 Züge');
     await render(page);

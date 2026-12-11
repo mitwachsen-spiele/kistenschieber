@@ -2,6 +2,7 @@
 // Rein bis auf den übergebenen Speicher, damit testbar. Jeder Wert ist JSON und wird beim Lesen geprüft: Fehlendes,
 // Falsches oder ein Speicher, der Fehler wirft (privates Fenster, voller Speicher), ergibt den Standardwert. Schreiben
 // scheitert still, das Spiel läuft dann ohne Speichern weiter. Keine Migration (neue App, Spielstände dürfen verloren gehen).
+import { CAM_DEFAULT } from '../../lib/games/oblique/camera';
 import type { Best, Flag, ProgressKV } from '../../lib/games/sokoban/progress';
 import type { Pack } from '../../data/games/packs';
 
@@ -24,7 +25,13 @@ export interface Settings {
   readonly ton: Ton;
 }
 
-export const SETTINGS_DEFAULT: Settings = { drehung: 20, neigung: 50, hand: 'rechts', ton: 'an' };
+/** Voreinstellung; gespeicherte Werte gelten weiter, auch wenn sich die Voreinstellung ändert (Kamera seit Issue #53) */
+export const SETTINGS_DEFAULT: Settings = {
+  drehung: CAM_DEFAULT.yaw,
+  neigung: CAM_DEFAULT.tilt,
+  hand: 'rechts',
+  ton: 'an',
+};
 export const RANGES = { drehung: [0, 45], neigung: [20, 80] } as const;
 
 export type { Pack };

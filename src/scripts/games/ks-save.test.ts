@@ -26,8 +26,8 @@ const brokenStore: Store = {
 };
 
 describe('Einstellungen', () => {
-  it('ohne Werte die Standardwerte 20°, 50°, rechte Hand, Ton an', () => {
-    expect(loadSettings(memoryStore())).toEqual({ drehung: 20, neigung: 50, hand: 'rechts', ton: 'an' });
+  it('ohne Werte die Standardwerte 0°, 65°, rechte Hand, Ton an', () => {
+    expect(loadSettings(memoryStore())).toEqual({ drehung: 0, neigung: 65, hand: 'rechts', ton: 'an' });
   });
 
   it('gültige Werte inklusive der Grenzen', () => {
@@ -58,7 +58,7 @@ describe('Einstellungen', () => {
     expect(store.data.get('kistenschieber.drehung')).toBe('30');
     expect(store.data.get('kistenschieber.hand')).toBe('"links"');
     expect(store.data.get('kistenschieber.ton')).toBe('"aus"');
-    expect(loadSettings(store)).toEqual({ drehung: 30, neigung: 50, hand: 'links', ton: 'aus' });
+    expect(loadSettings(store)).toEqual({ drehung: 30, neigung: 65, hand: 'links', ton: 'aus' });
   });
 });
 

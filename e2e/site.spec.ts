@@ -195,12 +195,12 @@ test.describe('Einstellungen', () => {
     await expect(page.locator('output[for="cam-yaw"]')).toHaveText('30°');
 
     await page.getByRole('button', { name: 'Zurücksetzen' }).click();
-    await expect(yaw).toHaveValue('20');
-    await expect(tilt).toHaveValue('50');
-    await expect(page.locator('output[for="cam-yaw"]')).toHaveText('20°');
-    await expect(page.locator('output[for="cam-tilt"]')).toHaveText('50°');
-    expect(await stored(page, 'drehung')).toBe('20');
-    expect(await stored(page, 'neigung')).toBe('50');
+    await expect(yaw).toHaveValue('0');
+    await expect(tilt).toHaveValue('65');
+    await expect(page.locator('output[for="cam-yaw"]')).toHaveText('0°');
+    await expect(page.locator('output[for="cam-tilt"]')).toHaveText('65°');
+    expect(await stored(page, 'drehung')).toBe('0');
+    expect(await stored(page, 'neigung')).toBe('65');
     expect(await pixels(page, PREVIEW)).toBe(before);
     expect(errors).toEqual([]);
   });
@@ -210,9 +210,9 @@ test.describe('Einstellungen', () => {
     const yaw = page.getByLabel('Drehung');
     await yaw.focus();
     await page.keyboard.press('ArrowRight');
-    await expect(yaw).toHaveValue('21');
+    await expect(yaw).toHaveValue('1');
     await expect(yaw).not.toBeFocused();
-    expect(await stored(page, 'drehung')).toBe('21');
+    expect(await stored(page, 'drehung')).toBe('1');
   });
 
   test('die Handwahl gibt es nur mit Touch; „Linke Hand“ wird gemerkt', async ({ page }) => {
