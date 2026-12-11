@@ -254,6 +254,13 @@ describe('Prüfung nach jedem Schub', () => {
     expect(msgKind(s.msg)).toBe('warn');
   });
 
+  it('ohne check: kein „geht nicht mehr auf“ und kein Rückschlag, eine festsitzende Kiste meldet sich weiter', () => {
+    const quiet = (n: number) => deepFreeze(newGame(parseLevel(lesson(n).xsb), { check: false }));
+    expect(gameOf(1).check).toBe(true);
+    expect(press(quiet(15), 'dr')).toMatchObject({ msg: null, setbacks: 0, stuck: [] });
+    expect(press(quiet(4), 'u')).toMatchObject({ stuck: [0], msg: 'stuck', setbacks: 1 });
+  });
+
   it('Kiste auf dem Ziel ohne Sieg: kein Schild (die Kiste zeigt es selbst)', () => {
     const s = press(gameOf(3), 'uldluu');
     expect(s.L.goals.has(s.boxes[0]!) || s.L.goals.has(s.boxes[1]!)).toBe(true);

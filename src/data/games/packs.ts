@@ -23,3 +23,9 @@ export const PUZZLES = { e: LESSONS, l: LEVELS } as const satisfies Record<Pack,
 
 /** Zahl der Lektionen und der Level */
 export const COUNTS = { e: LESSONS.length, l: LEVELS.length } as const satisfies Record<Pack, number>;
+
+/** Ab diesem Level meldet das Spiel nach einem Schub nur noch festsitzende Kisten: Sackgassen erkennt man selbst */
+export const SELF_CHECK_FROM = 13;
+
+/** Prüft das Spiel nach jedem Schub mit dem Löser, ob es noch aufgeht? Einführung und Level 1 bis 12 ja */
+export const solverCheck = (pack: Pack, n: number): boolean => pack === 'e' || n < SELF_CHECK_FROM;

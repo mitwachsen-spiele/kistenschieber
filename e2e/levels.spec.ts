@@ -261,8 +261,8 @@ test.describe('Bodenluke und Tor (ab Level 14)', () => {
 
   test('Levelwahl: „mit Luke“ und „mit Schranke und Luke“ auf den Karten', async ({ page }) => {
     await openGame(page, { hash: '#level', date: DEC14, store: levelsDone(13) });
-    await expect(page.locator('#level-14')).toContainText('2 Kisten mit Luke, kürzester Weg 21 Züge');
-    await expect(page.locator('#level-18')).toContainText('4 Kisten mit Schranke, kürzester Weg 49 Züge');
+    await expect(page.locator('#level-14')).toContainText('3 Kisten mit Luke, kürzester Weg 90 Züge');
+    await expect(page.locator('#level-18')).toContainText('4 Kisten mit Schranke, kürzester Weg 222 Züge');
     await expect(page.locator('#level-24')).toContainText('5 Kisten mit Schranke und Luke, kürzester Weg 61 Züge');
   });
 
@@ -271,13 +271,13 @@ test.describe('Bodenluke und Tor (ab Level 14)', () => {
     await openGame(page, { hash: '#level-14', date: DEC14, store: levelsDone(13) });
     await expect(page.getByRole('heading', { level: 2, name: 'Level 14: Ladeluke' })).toBeVisible();
     expect(await colourCount(page, '#spiel canvas', HOLE)).toBeGreaterThan(0);
-    await playLurd(page, 'dl');
+    await playLurd(page, 'Ullldl');
     await expect(sign(page)).toHaveText('In die offene Luke kann Frauke nicht treten. Schieb eine Kiste hinein.');
-    await expect(page.locator('[data-ks="count"]')).toHaveText('1 Zug');
+    await expect(page.locator('[data-ks="count"]')).toHaveText('5 Züge');
     expect(errors).toEqual([]);
   });
 
-  test('Level 14 mit der gespeicherten Lösung: eine Kiste in die Luke, die andere durchs Tor', async ({ page }) => {
+  test('Level 14 mit der gespeicherten Lösung: eine Kiste in die Luke, die anderen durchs Tor', async ({ page }) => {
     await openGame(page, { hash: '#level-14', date: DEC14, store: levelsDone(13) });
     const l = level(14);
     await playLurd(page, l.sol);

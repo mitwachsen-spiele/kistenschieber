@@ -104,6 +104,8 @@ export interface Game extends Pose {
   readonly sol: string | null;
   /** weniger Bewegung: jede Animation 1 ms */
   readonly reduce: boolean;
+  /** nach jedem Schub mit dem Löser prüfen, ob es noch aufgeht; sonst meldet sich nur eine festsitzende Kiste */
+  readonly check: boolean;
   readonly hist: readonly Pose[];
   /** vorgemerkte Schritte */
   readonly q: readonly Dir[];
@@ -138,11 +140,15 @@ const startPose = (L: Level): Pose => ({
   won: false,
 });
 
-export function newGame(L: Level, opts: { readonly sol?: string; readonly reduce?: boolean } = {}): Game {
+export function newGame(
+  L: Level,
+  opts: { readonly sol?: string; readonly reduce?: boolean; readonly check?: boolean } = {},
+): Game {
   return {
     L,
     sol: opts.sol ?? null,
     reduce: opts.reduce ?? false,
+    check: opts.check ?? true,
     ...startPose(L),
     hist: [],
     q: [],
@@ -286,7 +292,7 @@ function win(g: Game): Game {
 
 /**
  * Nach jedem Schub: Sieg (jedes Ziel belegt) vor festsitzender Kiste vor „geht nicht mehr auf“ (Löser bis
- * CHECK_CAP); sonst still
+ * CHECK_CAP, nur mit check); sonst still
  */
 function afterPush(g: Game, id: number, k: number): Game {
   const L = g.L;
@@ -294,6 +300,7 @@ function afterPush(g: Game, id: number, k: number): Game {
   if (g.auto) return g;
   if (stuckAt(L, k))
     return setback({ ...g, stuck: g.stuck.includes(id) ? g.stuck : [...g.stuck, id], q: [], msg: 'stuck' });
+  if (!g.check) return g;
   return solve(L, g.boxes, g.p, CHECK_CAP, g.filled) === null ? setback({ ...g, q: [], msg: 'unsolvable' }) : g;
 }
 

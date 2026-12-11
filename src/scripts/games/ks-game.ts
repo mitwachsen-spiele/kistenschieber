@@ -27,7 +27,7 @@ import {
   undo,
 } from '../../lib/games/sokoban/state';
 import { KAJE_DECO } from '../../data/games/kaje';
-import { COUNTS, type Pack, PUZZLES, type Puzzle } from '../../data/games/packs';
+import { COUNTS, type Pack, PUZZLES, type Puzzle, solverCheck } from '../../data/games/packs';
 import {
   countText,
   fieldLabel,
@@ -172,7 +172,7 @@ export class GameScreen {
     this.lesson = PUZZLES[pack][n - 1] ?? PUZZLES.e[0]!;
     this.L = parseLevel(this.lesson.xsb);
     this.deco = decoFor(this.L, KAJE_DECO);
-    this.g = newGame(this.L, { sol: this.lesson.sol, reduce: reduced() });
+    this.g = newGame(this.L, { sol: this.lesson.sol, reduce: reduced(), check: solverCheck(pack, n) });
     this.fx = [];
     this.burstWanted = false;
     this.hits = null;
