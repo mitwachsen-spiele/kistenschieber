@@ -31,7 +31,8 @@ permissions:
 # (Job starten, Checkout, setup-node, npm ci), mit Browser 40 s (dazu Seite holen, Chromium samt Systempaketen 21 s).
 # Dauer gemessen auf dem Stand von Schritt 8 (#6, 27.11.2026): static 8 s, coverage 4 s, build und verify 1 s,
 # Browser-Tests 58 s in einem Lauf über alle Projekte, davon nach Testdauer etwa 12 s site und 46 s game samt pwa-update
-# (gates:ci misst sie seit Schritt 9 je Job). Reißt eine, erst die Ursache suchen; anheben nur mit Begründung in der
+# (gates:ci misst sie seit Schritt 9 je Job); coverage seit #52 70 s, weil der Löser in den schweren Leveln ab 13
+# Schub für Schub nachgespielt wird. Reißt eine, erst die Ursache suchen; anheben nur mit Begründung in der
 # Commit-Nachricht. gates:ci warnt, sobald eine Dauer die Regel für ihre Frist nicht mehr erfüllt.
 jobs:
   static:
@@ -64,7 +65,7 @@ jobs:
   coverage:
     name: Unit-Tests mit Abdeckung
     runs-on: ubuntu-latest
-    timeout-minutes: 3 # gemessen 4 s, Regel 1 min, Untergrenze 3
+    timeout-minutes: 4 # gemessen 70 s, Regel 4 min, Untergrenze 3 (seit #52: schwere Level 13 bis 24)
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
