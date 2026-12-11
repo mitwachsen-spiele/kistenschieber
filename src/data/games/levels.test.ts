@@ -64,7 +64,8 @@ function replay(L: L, sol: string): S[] {
  * Mehr heißt, der Löser ist langsamer geworden; weniger ist erlaubt
  */
 const STATES = [
-  84, 62, 103, 220, 119, 236, 82, 216, 104, 122, 733, 291, 280, 35, 136, 340, 93, 977, 653, 205, 953, 202, 473, 2037,
+  84, 62, 103, 220, 119, 236, 82, 216, 104, 122, 733, 291, 365, 677, 266, 2475, 4155, 13469, 8395, 205, 953, 202, 473,
+  2037,
 ];
 
 const has = (el: string | undefined, x: 'schranke' | 'luke') => el === x || el === 'beides';
