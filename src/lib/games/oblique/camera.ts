@@ -5,7 +5,11 @@ import { DIRS, type Dir, type DirKey } from '../sokoban/level';
 
 /** Kantenlänge einer Zelle in px bei Maßstab 1 */
 export const IS = 40 * Math.SQRT2;
-export const CAM_DEFAULT = { yaw: 20, tilt: 50 } as const;
+/**
+ * Voreinstellung: gerade von vorn und steil von oben. So verdeckt eine Mauer wenig vom Boden dahinter, und die Felder
+ * werden auf dem Handy größer (Issue #53; bis 11.12.2026 waren es 20° und 50°)
+ */
+export const CAM_DEFAULT = { yaw: 0, tilt: 65 } as const;
 /** erlaubte Drehung und Neigung in Grad */
 export const YAW_RANGE = [0, 45] as const;
 export const TILT_RANGE = [20, 80] as const;

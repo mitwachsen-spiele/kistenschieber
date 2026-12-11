@@ -55,7 +55,7 @@ Beide Schriften sind über `@fontsource` lokal gebündelt, nur die `latin`-Schni
 
 Das Spielfeld wird im Browser auf eine Canvas gezeichnet (`src/scripts/games/render/`), aus reinen Bausteinen in `src/lib/games/`.
 
-- **Kamera** (`src/lib/games/oblique/camera.ts`): schräg von oben, Drehung 0–45° (Standard 20°) und Neigung 20–80° (Standard 50°). Ein Feld ist 40·√2 px breit; bei Neigung 30° stimmen die Maße mit der Würfel-Grafik des Weltenbummlers überein (Blockhöhe 44,8).
+- **Kamera** (`src/lib/games/oblique/camera.ts`): schräg von oben, Drehung 0–45° (Standard 0°) und Neigung 20–80° (Standard 65°; bis Issue #53 20° und 50°). Ein Feld ist 40·√2 px breit; bei Neigung 30° stimmen die Maße mit der Würfel-Grafik des Weltenbummlers überein (Blockhöhe 44,8).
 - **Blöcke:** drei Flächen je Block, oben +6 % Weiß, vorn −10 %, rechts −28 % Schwarz. Texturen 128 × 128 (auf 64er-Koordinaten gezeichnet), Blöcke mit Auflösung 4, weich skaliert.
 - **Maße** (`src/data/games/kaje.ts`): Mauer halbhoch (0,5), Kiste 0,8 breit und mittig, Wasser 0,3 unter dem Boden als Rand eine Zelle rundum (fällt unter 560 px Feldbreite weg).
 - **Tiefe:** gezeichnet wird von hinten nach vorn nach `(x·sin + y·cos)·√2 + z·0,3`.
@@ -131,7 +131,7 @@ Kurz, warm und leise, per WebAudio ohne Dateien (`SOUNDS` in `src/scripts/games/
 
 ## Symbol
 
-Seiten- und App-Symbol ist die Kiste des Kais im Standard-Blickwinkel (20°/50°) auf einem Verlauf von `--water-1` nach `--water-2`, ohne Text (`src/data/app-icon.ts`, `src/lib/voxel/icon.ts`, beim Build gerendert): abgerundetes Quadrat mit Radius 22 %, Kiste 62 % breit, mittig und 2 % tiefer. Die maskierbare Fassung (`icon-maskable-512.png`) ist vollflächig ohne Rundung, die Kiste 48 % breit, damit ihr Rahmen im sicheren Kreis von 80 % bleibt. Dazu `favicon.svg`/`.ico`, `apple-touch-icon.png` (eckig, iOS rundet) und das Vorschaubild `og.png` (1200 × 630). Werte in `ICON_LOOK` (`src/data/pwa.ts`).
+Seiten- und App-Symbol ist die Kiste des Kais im Blickwinkel 20°/50° (`ICON_CAM`, der Voreinstellung bis Issue #53) auf einem Verlauf von `--water-1` nach `--water-2`, ohne Text (`src/data/app-icon.ts`, `src/lib/voxel/icon.ts`, beim Build gerendert): abgerundetes Quadrat mit Radius 22 %, Kiste 62 % breit, mittig und 2 % tiefer. Die maskierbare Fassung (`icon-maskable-512.png`) ist vollflächig ohne Rundung, die Kiste 48 % breit, damit ihr Rahmen im sicheren Kreis von 80 % bleibt. Dazu `favicon.svg`/`.ico`, `apple-touch-icon.png` (eckig, iOS rundet) und das Vorschaubild `og.png` (1200 × 630). Werte in `ICON_LOOK` (`src/data/pwa.ts`).
 
 ## Würfel-Grafik der 404-Seite
 

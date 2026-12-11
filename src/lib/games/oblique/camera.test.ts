@@ -35,7 +35,7 @@ describe('makeCamera', () => {
 
 describe('project', () => {
   it('trifft bei 20/50 die Formel des Entwurfs auf 1e-9', () => {
-    const cam = makeCamera(CAM_DEFAULT.yaw, CAM_DEFAULT.tilt);
+    const cam = makeCamera(20, 50);
     for (const [i, j, z] of [
       [0, 0, 0],
       [1, 0, 0],
@@ -175,10 +175,11 @@ describe('fitScene', () => {
 });
 
 describe('clampCamera', () => {
-  it('behält gültige Werte und setzt ungültige auf 20/50 zurück', () => {
+  it('behält gültige Werte und setzt ungültige auf die Voreinstellung 0/65 zurück', () => {
+    expect(CAM_DEFAULT).toEqual({ yaw: 0, tilt: 65 });
     expect(clampCamera(0, 80)).toEqual({ yaw: 0, tilt: 80 });
     expect(clampCamera(45, 20)).toEqual({ yaw: 45, tilt: 20 });
-    expect(clampCamera(-1, 81)).toEqual({ yaw: 20, tilt: 50 });
-    expect(clampCamera(Number.NaN, Number.POSITIVE_INFINITY)).toEqual({ yaw: 20, tilt: 50 });
+    expect(clampCamera(-1, 81)).toEqual(CAM_DEFAULT);
+    expect(clampCamera(Number.NaN, Number.POSITIVE_INFINITY)).toEqual(CAM_DEFAULT);
   });
 });
