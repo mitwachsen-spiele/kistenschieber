@@ -70,6 +70,17 @@ describe('solve', () => {
     expect(solve(L, L.boxes, L.player)).toEqual({ box: 0, d: DIRS.right });
   });
 
+  it('solveRun zählt die Schübe der gefundenen Lösung, gelöst 0, ohne Lösung null', () => {
+    const L = parseLevel('######\n#@$ .#\n######');
+    expect(solveRun(L, L.boxes, L.player).pushes).toBe(2);
+    const done = parseLevel('#####\n#@ *#\n#####');
+    expect(solveRun(done, done.boxes, done.player).pushes).toBe(0);
+    const dead = parseLevel('######\n#$  .#\n#  @ #\n######');
+    expect(solveRun(dead, dead.boxes, dead.player).pushes).toBeNull();
+    const big = parseLevel('########\n#.    .#\n#  $$  #\n#  @   #\n########');
+    expect(solveRun(big, big.boxes, big.player, 1).pushes).toBeNull();
+  });
+
   it('läuft erst um die Kiste herum, wenn es von hier nicht geht', () => {
     const L = parseLevel('######\n#.$ @#\n######');
     expect(solve(L, L.boxes, L.player)).toEqual({ box: 0, d: DIRS.left });

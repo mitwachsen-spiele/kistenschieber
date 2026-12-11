@@ -263,7 +263,7 @@ test.describe('Bodenluke und Tor (ab Level 14)', () => {
     await openGame(page, { hash: '#level', date: DEC14, store: levelsDone(13) });
     await expect(page.locator('#level-14')).toContainText('3 Kisten mit Luke, kürzester Weg 90 Züge');
     await expect(page.locator('#level-18')).toContainText('4 Kisten mit Schranke, kürzester Weg 222 Züge');
-    await expect(page.locator('#level-24')).toContainText('5 Kisten mit Schranke und Luke, kürzester Weg 61 Züge');
+    await expect(page.locator('#level-24')).toContainText('4 Kisten mit Schranke und Luke, kürzester Weg 206 Züge');
   });
 
   test('Level 14: offene Luke gezeichnet, Frauke tritt nicht hinein und erfährt warum', async ({ page }) => {

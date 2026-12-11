@@ -14,6 +14,7 @@ import {
 import { CHECK_CAP, SOLVE_CAP, findPath, solve, solveRun } from '../../lib/games/sokoban/solver';
 import { AUTO_SLOWER, DURATION, busy, dirKey, newGame, showSolution, tick, tip } from '../../lib/games/sokoban/state';
 import { LEVELS, isOpen, openCount, opensAt } from './levels';
+import { solverCheck } from './packs';
 
 type L = ReturnType<typeof parseLevel>;
 /** Stellung beim Nachspielen: Kisten (SUNK = eingesackt), volle Luken, Figur */
@@ -60,15 +61,36 @@ function replay(L: L, sol: string): S[] {
 }
 
 /**
- * Arbeit des Lösers von der Startstellung unter der Spiel-Grenze 20000: bekannte Stellungen je Level (gemessen).
- * Mehr heißt, der Löser ist langsamer geworden; weniger ist erlaubt
+ * Arbeit des Lösers von der Startstellung unter seiner Grenze im Spiel (bis Level 12 die Prüfung nach jedem Schub mit
+ * 20000, ab Level 13 nur noch der Tipp mit 60000): bekannte Stellungen je Level (gemessen). Mehr heißt, der Löser ist
+ * langsamer geworden; weniger ist erlaubt
  */
 const STATES = [
-  84, 62, 103, 220, 119, 236, 82, 216, 104, 122, 836, 291, 365, 677, 266, 2475, 4155, 16522, 8395, 205, 953, 202, 549,
-  2408,
+  84, 62, 103, 220, 119, 236, 82, 216, 104, 122, 836, 291, 365, 677, 266, 2475, 4155, 16522, 8395, 10138, 2742, 3237,
+  14101, 7662,
 ];
 
 const has = (el: string | undefined, x: 'schranke' | 'luke') => el === x || el === 'beides';
+
+/** Dem Löser Schub für Schub folgen, jeden Laufweg und Schub nachgespielt; liefert die Zahl der Schübe bis zum Sieg */
+function follow(L: L): number {
+  const s = start(L);
+  let pushes = 0;
+  const next = () => solve(L, s.boxes, s.p, SOLVE_CAP, s.filled);
+  for (let first = next(); first && 'box' in first; first = next()) {
+    const b = s.boxes[first.box]!;
+    const behind = nb(L, b, opposite(first.d));
+    const walk = findPath(L, blockers(L, new Set(s.boxes), s.filled), s.p, behind);
+    expect(walk, `Schub ${pushes + 1}: kein Weg hinter die Kiste`).not.toBeNull();
+    for (const d of walk!) expect(step(L, s, d)?.push).toBe(false);
+    expect(step(L, s, first.d)?.push, `Schub ${pushes + 1} geht nicht`).toBe(true);
+    pushes++;
+  }
+  expect(solve(L, s.boxes, s.p, SOLVE_CAP, s.filled)).toEqual({ done: true });
+  return pushes;
+}
+/** Grenze für die schubkürzeste Lösung eines Levels und seiner Fassungen ohne Element (nur im Test) */
+const ELEMENT_CAP = 400_000;
 
 describe('Level', () => {
   it('sind 24, nummeriert, mit id level-N, Titel wörtlich aus dem Entwurf', () => {
@@ -162,30 +184,30 @@ describe('Level', () => {
     expect(solved(L, states.at(-1)!.boxes)).toBe(true);
   });
 
-  it.each(LEVELS)('Level $n: der Löser findet von der Startstellung einen ersten Schub unter 20000', (l) => {
+  it.each(LEVELS)('Level $n: der Löser findet von der Startstellung einen ersten Schub unter seiner Grenze', (l) => {
     const L = parseLevel(l.xsb);
-    const run = solveRun(L, L.boxes, L.player, CHECK_CAP);
+    const run = solveRun(L, L.boxes, L.player, solverCheck('l', l.n) ? CHECK_CAP : SOLVE_CAP);
     expect(run.result).toHaveProperty('box');
     expect(run.states).toBeLessThanOrEqual(STATES[l.n - 1]!);
   });
 
   it.each(LEVELS)('Level $n: dem Löser Schub für Schub folgen gewinnt mit höchstens pushes Schüben', (l) => {
-    const L = parseLevel(l.xsb);
-    const s = start(L);
-    let pushes = 0;
-    const next = () => solve(L, s.boxes, s.p, SOLVE_CAP, s.filled);
-    for (let first = next(); first && 'box' in first; first = next()) {
-      const b = s.boxes[first.box]!;
-      const behind = nb(L, b, opposite(first.d));
-      const walk = findPath(L, blockers(L, new Set(s.boxes), s.filled), s.p, behind);
-      expect(walk, `Schub ${pushes + 1}: kein Weg hinter die Kiste`).not.toBeNull();
-      for (const d of walk!) expect(step(L, s, d)?.push).toBe(false);
-      expect(step(L, s, first.d)?.push, `Schub ${pushes + 1} geht nicht`).toBe(true);
-      pushes++;
-    }
-    expect(solve(L, s.boxes, s.p, SOLVE_CAP, s.filled)).toEqual({ done: true });
-    expect(pushes).toBeLessThanOrEqual(l.pushes);
+    expect(follow(parseLevel(l.xsb))).toBeLessThanOrEqual(l.pushes);
   });
+
+  it.each(LEVELS.filter((l) => l.n >= 13 && l.el))(
+    'Level $n: das Element trägt das Level, ohne Schranke oder ohne Luke und Tor wäre es kürzer',
+    (l) => {
+      const optimum = (xsb: string) => {
+        const L = parseLevel(xsb);
+        return solveRun(L, L.boxes, L.player, ELEMENT_CAP).pushes;
+      };
+      const pushes = optimum(l.xsb)!;
+      expect(pushes).toBeLessThanOrEqual(l.pushes);
+      if (has(l.el, 'schranke')) expect(optimum(l.xsb.replace('T', ' '))).toBeLessThan(pushes);
+      if (has(l.el, 'luke')) expect(optimum(l.xsb.replace('v', ' ').replace('D', ' '))).toBeLessThan(pushes);
+    },
+  );
 
   it.each(LEVELS)('Level $n: Tipp am Start wie solve(), „Lösung zeigen“ spielt sol bis zum Sieg', (l) => {
     const g0 = Object.freeze(newGame(parseLevel(l.xsb), { sol: l.sol }));
