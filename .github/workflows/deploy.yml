@@ -65,7 +65,7 @@ jobs:
   coverage:
     name: Unit-Tests mit Abdeckung
     runs-on: ubuntu-latest
-    timeout-minutes: 4 # gemessen 70 s, Regel 4 min, Untergrenze 3 (seit #52: schwere Level 13 bis 24)
+    timeout-minutes: 6 # gemessen 117 s, Regel 6 min, Untergrenze 3 (seit #73: Level 25 bis 36 mit Sorten)
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -165,7 +165,7 @@ jobs:
     name: Browser-Tests – Spiel
     needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 5 # gemessen etwa 46 s, Regel 4 min, Untergrenze 5
+    timeout-minutes: 6 # gemessen etwa 88 s, Regel 6 min, Untergrenze 5 (seit #73: Kapitel 3)
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 

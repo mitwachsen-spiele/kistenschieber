@@ -77,7 +77,12 @@ describe('Sieg-Text', () => {
       'Geschafft! 42 Züge, kürzer geht es nicht. Kapitel 1 „Am Kai“ ist geschafft.',
     );
     expect(chapterDone(11)).toBe('');
-    expect(chapterDone(24)).toBe(' Kapitel 2 „Im Speicher“ ist geschafft. Weitere Level folgen.');
+    // „Weitere Level folgen.“ nur nach dem letzten spielbaren Level
+    const more = (n: number) => (n === LEVELS.length ? ' Weitere Level folgen.' : '');
+    expect(chapterDone(24)).toBe(` Kapitel 2 „Im Speicher“ ist geschafft.${more(24)}`);
+    expect(chapterDone(35)).toBe('');
+    expect(chapterDone(36)).toBe(` Kapitel 3 „Zollhof“ ist geschafft.${more(36)}`);
+    expect(chapterDone(LEVELS.length)).toMatch(/ ist geschafft\. Weitere Level folgen\.$/);
   });
 });
 
@@ -176,6 +181,8 @@ describe('Startbildschirm und Lektionskarten', () => {
     expect(cardTag(2, 34, 'schranke')).toBe('2 Kisten mit Schranke, kürzester Weg 34 Züge');
     expect(cardTag(2, 21, 'luke')).toBe('2 Kisten mit Luke, kürzester Weg 21 Züge');
     expect(cardTag(5, 61, 'beides')).toBe('5 Kisten mit Schranke und Luke, kürzester Weg 61 Züge');
+    expect(cardTag(4, 70, 'fracht', 3)).toBe('4 Kisten, 3 Sorten, kürzester Weg 70 Züge');
+    expect(cardTag(5, 88, 'fracht', 2)).toBe('5 Kisten, 2 Sorten, kürzester Weg 88 Züge');
   });
 });
 

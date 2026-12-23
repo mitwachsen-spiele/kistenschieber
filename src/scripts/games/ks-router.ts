@@ -1,6 +1,6 @@
 // Bildschirme per Hash, rein und getestet: leer, #start und #spiel (Startlinks im Entwurf) zeigen den Start, #level die
 // Levelwahl, #einstellungen die Einstellungen, #lektion-1 … #lektion-N eine Lektion der Einführung, #level-1 … #level-M
-// ein Level. #level-N eines Levels, das es noch nicht gibt (Kapitel 1 und 2 haben 24), wird zu #level, Unbekanntes zum
+// ein Level. #level-N eines Levels, das es noch nicht gibt (hinter dem letzten Level), wird zu #level, Unbekanntes zum
 // Start; beides ersetzt den Eintrag im Verlauf (`replace`), statt einen neuen anzulegen.
 import { type Pack, WORD } from '../../data/games/packs';
 

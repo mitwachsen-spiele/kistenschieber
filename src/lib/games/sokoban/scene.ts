@@ -13,6 +13,9 @@ import {
   gateOpen,
   nb,
   stuckAt,
+  type Sort,
+  fits,
+  goalSortAt,
 } from './level';
 import { type Game, arrowDirs } from './state';
 
@@ -24,9 +27,11 @@ export interface WorldCrate {
   /** linke obere Ecke der Zelle (Spalte, Zeile), beim Schieben dazwischen */
   readonly x: number;
   readonly y: number;
-  /** steht auf einem Ziel (erst nach dem Schieben) */
+  /** steht auf einem Ziel seiner Sorte (erst nach dem Schieben) */
   readonly ok: boolean;
   readonly mark: Mark | null;
+  /** Sorte der Fracht (0 ohne) */
+  readonly sort: Sort;
 }
 
 export interface WorldFig {
@@ -102,7 +107,7 @@ export interface WorldDoor {
 
 export interface World extends Area {
   readonly type: (r: number, c: number) => CellType;
-  readonly goals: readonly { readonly r: number; readonly c: number }[];
+  readonly goals: readonly { readonly r: number; readonly c: number; readonly sort: Sort }[];
   readonly plates: readonly WorldPlate[];
   readonly gates: readonly WorldGate[];
   readonly sinks: readonly WorldSink[];
@@ -164,7 +169,7 @@ function base(L: Level, boxes: readonly number[], filled: readonly number[], p: 
     type: cellType(L),
     goals: [...L.goals].map((k) => {
       const [c, r] = xy(L, k);
-      return { r, c };
+      return { r, c, sort: goalSortAt(L, k) };
     }),
     ...elements(L, boxes, filled, p),
   };
@@ -207,7 +212,7 @@ export function staticLevelWorld(L: Level, deco: readonly Deco[] = []): World {
     ...base(L, L.boxes, [], L.player),
     crates: L.boxes.map((k, id) => {
       const [c, r] = xy(L, k);
-      return { id, x: c, y: r, ok: L.goals.has(k), mark: null };
+      return { id, x: c, y: r, ok: fits(L, id, k), mark: null, sort: L.boxSort[id] ?? 0 };
     }),
     figs: [{ x: pc + 0.5, y: pr + 0.5, z: 0, dir: 'j', pose: 'stand', a: 0 }],
     arrows: [],
@@ -272,7 +277,7 @@ function crate(g: Game, A: Game['a'], t: number, k: number, id: number): WorldCr
     moving = t < 1;
   }
   const mark: Mark | null = g.stuck.includes(id) ? 'stuck' : g.sel === id ? 'sel' : g.hint?.box === id ? 'hint' : null;
-  return { id, x: c, y: r, ok: !moving && g.L.goals.has(k), mark };
+  return { id, x: c, y: r, ok: !moving && fits(g.L, id, k), mark, sort: g.L.boxSort[id] ?? 0 };
 }
 
 /**
@@ -281,14 +286,15 @@ function crate(g: Game, A: Game['a'], t: number, k: number, id: number): WorldCr
  * den Namen verglichen, arrowDirs in state.ts): Mehrere Pfeile, nur farblich unterschieden, lasen sich auf dem Handy wie „hoch oder runter“.
  */
 function arrows(g: Game): WorldArrow[] {
-  if (g.sel === null || g.a || g.won) return [];
-  const k = g.boxes[g.sel];
+  const sel = g.sel;
+  if (sel === null || g.a || g.won) return [];
+  const k = g.boxes[sel];
   if (k === undefined) return [];
-  const hinted = g.hint?.box === g.sel;
-  return arrowDirs(g, g.sel).map((d) => {
+  const hinted = g.hint?.box === sel;
+  return arrowDirs(g, sel).map((d) => {
     const t = nb(g.L, k, d);
     const [c, r] = xy(g.L, t);
-    const kind: ArrowKind = hinted ? 'hint' : stuckAt(g.L, t) ? 'dead' : 'sel';
+    const kind: ArrowKind = hinted ? 'hint' : stuckAt(g.L, t, sel) ? 'dead' : 'sel';
     return { r, c, d, kind };
   });
 }

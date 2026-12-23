@@ -18,6 +18,7 @@ import {
   parseLurd,
   solved,
   stuckAt,
+  fits,
 } from './level';
 import { CHECK_CAP, SOLVE_CAP, findPath, reach, solve } from './solver';
 
@@ -37,6 +38,7 @@ export type MsgKey =
   | 'gate'
   | 'door'
   | 'luke'
+  | 'sort'
   | 'stuck'
   | 'unsolvable'
   | 'atStart'
@@ -298,8 +300,9 @@ function afterPush(g: Game, id: number, k: number): Game {
   const L = g.L;
   if (solved(L, g.boxes)) return win(g);
   if (g.auto) return g;
-  if (stuckAt(L, k))
+  if (stuckAt(L, k, id))
     return setback({ ...g, stuck: g.stuck.includes(id) ? g.stuck : [...g.stuck, id], q: [], msg: 'stuck' });
+  if (L.goals.has(k) && !fits(L, id, k)) return { ...g, q: [], msg: 'sort' };
   if (!g.check) return g;
   return solve(L, g.boxes, g.p, CHECK_CAP, g.filled) === null ? setback({ ...g, q: [], msg: 'unsolvable' }) : g;
 }
@@ -342,7 +345,7 @@ export function undo(g: Game): Game {
   const last = s.hist.at(-1);
   if (!last) return { ...s, msg: 'atStart' };
   const L = s.L;
-  const stuck = last.boxes.flatMap((k, id) => (stuckAt(L, k) ? [id] : []));
+  const stuck = last.boxes.flatMap((k, id) => (stuckAt(L, k, id) ? [id] : []));
   const r: Game = {
     ...s,
     ...last,

@@ -3,12 +3,13 @@
 // Bodenluke und Tor, am Ende beides (`el`); die Schranken-Level haben eine Kiste mehr als Ziele. Sie gehen auf wie ein
 // Adventskalender: Level N am N. Dezember 2026 um 0 Uhr deutscher Zeit, Level 24 an Heiligabend. Ab Level 13 wird es
 // deutlich schwerer (Issues #49 und #52, Satz „klein“ aus dem Entwurf: kleine Felder, harte Rätsel, erzeugt und
-// gegengeprüft).
+// gegengeprüft). Kapitel 3 „Zollhof“ (25 bis 36) bringt Fracht nach Sorte (`fracht`): Kaffee, Tee und Gewürze müssen
+// auf das Ziel ihrer Sorte (Issue #73, rückwärts erzeugt und gegengeprüft); alle zwölf gehen an Heiligabend auf.
 // `sol` ist eine zugkürzeste Lösung in LURD (Großbuchstabe = Schub), `moves` ihre Länge, `pushes` die Zahl der Schübe.
 import { dayStart } from '../../lib/games/calendar';
 
-/** Spielelement eines Levels: Schranke und Schalter, Bodenluke und Tor, oder beides */
-export type LevelElement = 'schranke' | 'luke' | 'beides';
+/** Spielelement eines Levels: Schranke und Schalter, Bodenluke und Tor, beides, oder Fracht nach Sorte (Kapitel 3) */
+export type LevelElement = 'schranke' | 'luke' | 'beides' | 'fracht';
 
 export interface LevelDef {
   readonly title: string;
@@ -235,6 +236,114 @@ const DEFS: readonly LevelDef[] = [
     xsb: '#########\n#  .TvD.#\n#  $#####\n##   _  #\n## ##  $#\n##  #$  #\n##  #@$ #\n##  #  ##\n#########',
     opens: '2026-12-24',
     el: 'beides',
+  },
+  {
+    title: 'Zollhof',
+    moves: 161,
+    pushes: 39,
+    sol: 'DDuuRurrdLddddrUdllllUUruuRurDDDDuuullddlddrUUddrRuLdlluurDldRurruuullDDuurrdddlLulluRdrddlUrrruuullDDulldRururrdddlLdlUrrrdLuruuulldDulldRdRRdrUllluurDldRRlldRR',
+    xsb: '########\n####   #\n###@a  #\n#  b# ##\n#   #BB#\n##c aCb#\n##   AA#\n########',
+    opens: '2026-12-24',
+    el: 'fracht',
+  },
+  {
+    title: 'Frachtbrief',
+    moves: 139,
+    pushes: 44,
+    sol: 'uuuruRRllddRURuurrddLLLdlluRuRlddrUrrruullDurrddlLuurDldLdlluRuRRdLururrddLLrUlllDldddrrUrUULuRRdlddlUUdddlluuRluRuRRuRDldRullldRRddlUUluRR',
+    xsb: '########\n####  B#\n## a AB#\n#  abAC#\n#  b ###\n# #c ###\n#@  ####\n########',
+    opens: '2026-12-24',
+    el: 'fracht',
+  },
+  {
+    title: 'Plombe',
+    moves: 151,
+    pushes: 40,
+    sol: 'DDuurrddLdLUdrddllluuRlddrUdrruLruulDrddllluuRRurDDulllddrrUdlluurRurruullDDrruLdlDllddrUdrUrUUlDrdLdlluuRRurruullDDDllddrrUrULLDldRuuruuurrdLulDDurrdL',
+    xsb: '#######\n###@  #\n###bc #\n###Ba #\n#C B ##\n# ab ##\n#  AA##\n#######',
+    opens: '2026-12-24',
+    el: 'fracht',
+  },
+  {
+    title: 'Kaffeesack',
+    moves: 160,
+    pushes: 44,
+    sol: 'ddRRdRRllulldRRdrruuLLdlluuurrDDrrddlULuuullddRluurrdDDrruLLuurDlddrruLuullldddRRUrrddlUUddrrruLLdlUllluuurrDDuullddRdRUdRdrruLuLLdRurDlllluuurrDDuurDulllddRdRR',
+    xsb: '#########\n#@   ####\n# #ab####\n# bCA ###\n# a cA  #\n###B B  #\n#########',
+    opens: '2026-12-24',
+    el: 'fracht',
+  },
+  {
+    title: 'Teeballen',
+    moves: 198,
+    pushes: 49,
+    sol: 'ldRRRULuurDDurrdLrddlUruulllddRluurDldlluRdrUrurrdLrddlULLrrruullDurrddlUlldRullldRRuruulDrdrruLLdLdlluRRRuulDrdLurrrdLrddlUruulllddRluurDldlluRdrUrurrdLrddlULLrrruullDurrddlUlldRullldRRuruulDDrrruL',
+    xsb: '########\n###  ###\n### A  #\n# @cba #\n# aBCA #\n#####  #\n########',
+    opens: '2026-12-24',
+    el: 'fracht',
+  },
+  {
+    title: 'Pfeffersack',
+    moves: 168,
+    pushes: 54,
+    sol: 'uulLLLddllddrrruruLLulluRRRRurDrddLLddllUUUddrruLrrruulDullLdlluRRRRurDrddLLdllUUluRRRlldlldRlddrruUUddrruLrrruuulldlLdDrrrruuLDrdLLLLLururRurDDrdLLLLulluRRddrddlUdlluU',
+    xsb: '#########\n#####   #\n#   Ab  #\n#C  ##  #\n# ABa a@#\n# #c  ###\n#     ###\n#########',
+    opens: '2026-12-24',
+    el: 'fracht',
+  },
+  {
+    title: 'Stempelbank',
+    moves: 138,
+    pushes: 51,
+    sol: 'luRRRRdrUllllddrURurrdLLLruruUruulDDDDrUUluurrdLulDDrdddLulLddlluuRRRRdrUUUluurrdLdddlllddlUluRRRRdrUUUUdlDrddlLuRdrUUUddllllddrUluRRRdrUU',
+    xsb: '#########\n##### A #\n#####CB #\n#####aA##\n#####  ##\n# b    ##\n# @ca  ##\n#   #####\n#########',
+    opens: '2026-12-24',
+    el: 'fracht',
+  },
+  {
+    title: 'Lagerschein',
+    moves: 228,
+    pushes: 59,
+    sol: 'lDrddLLLLdlUrrrrruulDrdLLLuuRlddrruruulDllddLdlluRRRuurrrddlLdLUlldRurrrruulDrdLLLLdlluuuRRRRlllldddrrurUdrruruulDlLddldlluRRRuurrrddlLdLUlldRurrrruulDrdLLLLdlluuurRRRlllldddrrurUdldlluuurrRddrruruulDDrdLLLrdLuuuRlddrruruulDDrdL',
+    xsb: '#########\n###### @#\n# b  ca #\n# B# #  #\n# BA Cb #\n#  Aa ###\n#########',
+    opens: '2026-12-24',
+    el: 'fracht',
+  },
+  {
+    title: 'Warenprobe',
+    moves: 129,
+    pushes: 56,
+    sol: 'RRRddrdLLLuRlLLulldRRRRddlUrrrruulDrdLLLuRlLLulldRRRRddlUrrrruulDrdLLLuRdrUUrULuurDDlddllLLulldRRRRRdldlUrrrUUUddllLLulldRRRRRdrU',
+    xsb: '##########\n####  #  #\n####  #C #\n####@bA  #\n#   ###BB#\n#   b c  #\n####   a #\n####  ####\n##########',
+    opens: '2026-12-24',
+    el: 'fracht',
+  },
+  {
+    title: 'Zollamt',
+    moves: 189,
+    pushes: 58,
+    sol: 'RRRdLulDurrurrDLLddrUluurrdrdLLruulldRlLdlluRRRurrDLdLLuRurDlllldRlddrUUluRRRdLulDurrurrdLLddrUluurrdLulDLdlluRRRurrdLdLLuRurrdrdLuulldRlddrUlullldRRRuurrDLLddrUluurrdrdLLruulldDlluRdllddrU',
+    xsb: '#########\n####   ##\n#@b CBb #\n# Ba c  #\n#  #A ###\n#  ######\n#########',
+    opens: '2026-12-24',
+    el: 'fracht',
+  },
+  {
+    title: 'Freihafen',
+    moves: 223,
+    pushes: 59,
+    sol: 'uRurrDDrddlUdllURRllUluurrrdDuulllddrddrrrUruLddlluRdrUllluluurrrdDRdLuuullDRurDDrddllluUluRdddrrULdlUUluurrrdDrdLuuullDRurDDrddllluUluRdddrrULdlUUluurrrdDrddlluRRuluullDRurDDrdLdlluUluRRldddrruLdlUUluRurrDDrddlluRlluuRurDD',
+    xsb: '########\n#    ###\n# b a###\n#@ #  A#\n##acCBA#\n##    ##\n########',
+    opens: '2026-12-24',
+    el: 'fracht',
+  },
+  {
+    title: 'Zollkutter',
+    moves: 186,
+    pushes: 59,
+    sol: 'uluuRDuRRdLuuRRurrdLrddlULrruulDulDllddrUluRRurrdLrddlULrruullDllddrURRllllldRlddrUUluRRRdLulDurrRuurrdLulDrDLLdlluRuRRdLulDldlddrUUluRRRdLuurrurrdLdLruulDllddrUlllddrUluRRuRRRlllddrUluR',
+    xsb: '#########\n#####   #\n### bB C#\n# a  BbA#\n# cc #C #\n#  ######\n# @######\n#########',
+    opens: '2026-12-24',
+    el: 'fracht',
   },
 ];
 

@@ -2,7 +2,9 @@
 // Schalter und Schranke (ab Level 7): Steht eine Kiste auf einem Schalter, ist die Schranke offen, sonst ist sie für
 // Figur und Kiste eine Mauer. Frauke ist für den Schalter zu leicht. Bodenluke und Tor (ab Level 14): Eine Kiste, die in
 // eine offene Luke geschoben wird, sackt ein (ihr Feld wird SUNK) und die Luke ist voll, also Boden; in eine offene Luke
-// tritt Frauke nicht. Sind alle Luken voll, ist das Tor offen, für immer. Rein und browser-sicher. Gitter-Index
+// tritt Frauke nicht. Sind alle Luken voll, ist das Tor offen, für immer. Fracht nach Sorte (ab Level 25): Kisten und
+// Ziele haben eine Sorte (1 Kaffee, 2 Tee, 3 Gewürze, 0 ohne); eine Kiste zählt nur auf einem Ziel ihrer Sorte. Rein
+// und browser-sicher. Gitter-Index
 // k = r * W + c; Richtungen als [dr, dc].
 
 /** Eine Richtung als [Zeilenschritt, Spaltenschritt] */
@@ -56,7 +58,31 @@ export interface Level {
   readonly doors: ReadonlySet<number>;
   /** Kisten mehr als Ziele und Luken (etwa die für den Schalter); dann muss nicht jede Kiste auf ein Ziel */
   readonly spare: number;
+  /** Sorte je Kiste (Index = Kisten-ID): 0 ohne, sonst 1 Kaffee, 2 Tee, 3 Gewürze */
+  readonly boxSort: readonly Sort[];
+  /** Sorte je Ziel (fehlt: 0, ohne Sorte) */
+  readonly goalSort: ReadonlyMap<number, Sort>;
+  /** live je Sorte: Felder, von denen eine Kiste dieser Sorte noch ein Ziel ihrer Sorte (oder eine Luke) erreicht */
+  readonly liveBy: ReadonlyMap<Sort, ReadonlySet<number>>;
 }
+
+/** Sorte einer Fracht: 0 ohne Sorte, 1 Kaffee, 2 Tee, 3 Gewürze */
+export type Sort = 0 | 1 | 2 | 3;
+
+/** Zeichen der Fracht und ihrer Ziele im XSB (wie im Entwurf): a b c Kiste, A B C Ziel */
+const SORT_BOX: Readonly<Record<string, Sort>> = { a: 1, b: 2, c: 3 };
+const SORT_GOAL: Readonly<Record<string, Sort>> = { A: 1, B: 2, C: 3 };
+
+/** Sorte des Ziels auf k (0: ohne Sorte oder kein Ziel) */
+export const goalSortAt = (L: Pick<Level, 'goalSort'>, k: number): Sort => L.goalSort.get(k) ?? 0;
+
+/** Passt Kiste id auf das Ziel k? Nur ein Ziel ihrer Sorte */
+export const fits = (L: Pick<Level, 'goals' | 'goalSort' | 'boxSort'>, id: number, k: number): boolean =>
+  L.goals.has(k) && goalSortAt(L, k) === (L.boxSort[id] ?? 0);
+
+/** live für Kiste id: Felder, von denen sie noch ein Ziel ihrer Sorte oder eine Luke erreicht */
+export const liveFor = (L: Pick<Level, 'live' | 'liveBy' | 'boxSort'>, id: number): ReadonlySet<number> =>
+  L.liveBy.get(L.boxSort[id] ?? 0) ?? L.live;
 
 /** Feld einer eingesackten Kiste: Sie ist weg, ihre ID bleibt */
 export const SUNK = -1;
@@ -70,7 +96,7 @@ export function nb(L: Pick<Level, 'W' | 'H'>, k: number, [dr, dc]: Dir, n = 1): 
 
 /**
  * XSB: # Wand, . Ziel, $ Kiste, * Kiste auf Ziel, @ Figur, + Figur auf Ziel, _ Schalter, T Schranke, v Bodenluke,
- * D Tor, Leerzeichen.
+ * D Tor, a b c Fracht (Kaffee, Tee, Gewürze), A B C Ziel für diese Fracht, Leerzeichen.
  * Breite = längste Zeile
  */
 export function parseLevel(xsb: string): Level {
@@ -84,6 +110,8 @@ export function parseLevel(xsb: string): Level {
   const gates = new Set<number>();
   const sinks = new Set<number>();
   const doors = new Set<number>();
+  const boxSort: Sort[] = [];
+  const goalSort = new Map<number, Sort>();
   let player = -1;
   rows.forEach((row, r) => {
     for (let c = 0; c < W; c++) {
@@ -91,7 +119,20 @@ export function parseLevel(xsb: string): Level {
       const k = r * W + c;
       if (ch === '#') walls.add(k);
       if ('.*+'.includes(ch)) goals.add(k);
-      if ('$*'.includes(ch)) boxes.push(k);
+      if ('$*'.includes(ch)) {
+        boxes.push(k);
+        boxSort.push(0);
+      }
+      const bs = SORT_BOX[ch];
+      if (bs) {
+        boxes.push(k);
+        boxSort.push(bs);
+      }
+      const gs = SORT_GOAL[ch];
+      if (gs) {
+        goals.add(k);
+        goalSort.set(k, gs);
+      }
       if ('@+'.includes(ch)) player = k;
       if (ch === '_') plates.add(k);
       if (ch === 'T') gates.add(k);
@@ -114,7 +155,29 @@ export function parseLevel(xsb: string): Level {
   }
   const live = pullFrom(size, inside, new Set([...goals, ...sinks]));
   const spare = boxes.length - goals.size - sinks.size;
-  return { W, H, walls, goals, boxes, player, inside, live, plates, gates, sinks, doors, spare };
+  const liveBy = new Map<Sort, ReadonlySet<number>>();
+  for (const sort of new Set(boxSort)) {
+    const own = [...goals].filter((g) => (goalSort.get(g) ?? 0) === sort);
+    liveBy.set(sort, pullFrom(size, inside, new Set([...own, ...sinks])));
+  }
+  return {
+    W,
+    H,
+    walls,
+    goals,
+    boxes,
+    player,
+    inside,
+    live,
+    plates,
+    gates,
+    sinks,
+    doors,
+    spare,
+    boxSort,
+    goalSort,
+    liveBy,
+  };
 }
 
 /**
@@ -173,18 +236,28 @@ export function blockers(L: Elements, boxes: ReadonlySet<number>, filled: readon
 export const pushBlocked = (L: Elements, boxes: ReadonlySet<number>, filled: readonly number[], k: number): boolean =>
   boxes.has(k) || (L.gates.has(k) && !gateOpen(L, boxes)) || (L.doors.has(k) && !doorOpen(L, filled));
 
-/** Gelöst: Auf jedem Ziel steht eine Kiste (übrige Kisten dürfen stehen, wo sie wollen) */
-export function solved(L: Pick<Level, 'goals'>, boxes: readonly number[]): boolean {
-  for (const k of L.goals) if (!boxes.includes(k)) return false;
+/** Gelöst: Auf jedem Ziel steht eine Kiste seiner Sorte (übrige Kisten dürfen stehen, wo sie wollen) */
+export function solved(L: Pick<Level, 'goals' | 'goalSort' | 'boxSort'>, boxes: readonly number[]): boolean {
+  for (const k of L.goals) {
+    const id = boxes.indexOf(k);
+    if (id < 0 || !fits(L, id, k)) return false;
+  }
   return true;
 }
 
 /**
- * Sitzt eine Kiste auf k fest? Nur, wenn jede Kiste ein Ziel oder eine Luke braucht (keine übrige Kiste) und von k
- * keins mehr erreichbar ist; eine eingesackte Kiste nie
+ * Sitzt eine Kiste (id) auf k fest? Nur, wenn jede Kiste ein Ziel oder eine Luke braucht (keine übrige Kiste) und von k
+ * keins ihrer Sorte mehr erreichbar ist; eine eingesackte Kiste nie. Ohne id: eine Kiste ohne Sorte
  */
-export const stuckAt = (L: Pick<Level, 'goals' | 'live' | 'spare'>, k: number): boolean =>
-  k !== SUNK && L.spare <= 0 && !L.goals.has(k) && !L.live.has(k);
+export const stuckAt = (
+  L: Pick<Level, 'goals' | 'goalSort' | 'boxSort' | 'live' | 'liveBy' | 'spare'>,
+  k: number,
+  id = -1,
+): boolean => {
+  if (k === SUNK || L.spare > 0) return false;
+  if (id < 0) return !L.goals.has(k) && !L.live.has(k);
+  return !fits(L, id, k) && !liveFor(L, id).has(k);
+};
 
 export type CellType = 'out' | 'wall' | 'floor';
 

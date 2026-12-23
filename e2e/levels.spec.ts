@@ -1,10 +1,14 @@
 // Level 1 bis 24 als Adventskalender (Issues #22, #33, #35): Level N geht am N. Dezember 2026 um 0 Uhr deutscher Zeit
-// auf, ab Level 7 mit Schranke und Schalter, ab Level 14 mit Bodenluke und Tor. Die
+// auf, ab Level 7 mit Schranke und Schalter, ab Level 14 mit Bodenluke und Tor; Kapitel 3 „Zollhof“ mit Fracht nach
+// Sorte geht mit Level 24 am 24. Dezember ganz auf (Issue #73). Die
 // Test-Uhr stellt das Datum (`openGame(page, { date })`), damit die Tests nicht vom Tag abhängen, an dem sie laufen.
 // Gewartet wird nur auf Zustände; gespielt mit `playLurd` und der Test-Uhr.
 import { expect, test, type Page } from '@playwright/test';
 import { LEVELS } from '../src/data/games/levels';
 import { LESSONS } from '../src/data/games/lessons';
+import { FRACHT } from '../src/data/games/kaje';
+import { CHAPTERS, chapterName, chapterRange, playable } from '../src/data/games/teaser';
+import { dayText } from '../src/data/games/texts';
 import { colourCount, game, openGame, playLurd, render, stored, violations, watchErrors } from './helpers';
 
 /** Mitternacht in Berlin am 1. Dezember, als UTC */
@@ -53,7 +57,7 @@ test.describe('vor dem 1. Dezember', () => {
     for (const l of LEVELS) {
       const card = page.locator(`#${l.id}`);
       await expect(card).toHaveClass(/\blocked\b/);
-      await expect(card.locator('.badge')).toHaveText(`Geht am ${l.n}. Dezember auf`);
+      await expect(card.locator('.badge')).toHaveText(`Geht am ${dayText(l.opens)} auf`);
     }
   });
 });
@@ -194,9 +198,10 @@ test.describe('Adventskalender', () => {
     ).toBeVisible();
   });
 
-  test('an Heiligabend sind alle 24 offen; danach „Weitere Level folgen.“', async ({ page }) => {
-    await openGame(page, { date: '2026-12-24T18:00:00+01:00', store: levelsDone(24) });
-    await expect(levels(page).getByText('24 von 24 Leveln geschafft. Weitere Level folgen.')).toBeVisible();
+  test('an Heiligabend sind alle Level offen; danach „Weitere Level folgen.“', async ({ page }) => {
+    const all = LEVELS.length;
+    await openGame(page, { date: '2026-12-24T18:00:00+01:00', store: levelsDone(all) });
+    await expect(levels(page).getByText(`${all} von ${all} Leveln geschafft. Weitere Level folgen.`)).toBeVisible();
   });
 });
 
@@ -286,14 +291,81 @@ test.describe('Bodenluke und Tor (ab Level 14)', () => {
     expect(await stored(page, 'best.l14')).toBe(JSON.stringify({ moves: l.moves, pushes: l.pushes }));
   });
 
-  test('Level 24 an Heiligabend schließt Kapitel 2 ab, danach „Weitere Level folgen.“', async ({ page }) => {
+  test('Level 24 an Heiligabend schließt Kapitel 2 ab, weiter zu Level 25', async ({ page }) => {
     await openGame(page, { hash: '#level-24', date: '2026-12-24T08:00:00+01:00', store: levelsDone(23) });
     const l = level(24);
+    const last = LEVELS.length === 24;
     await playLurd(page, l.sol);
     await expect(sign(page)).toHaveText(
-      `Geschafft! ${l.moves} Züge, kürzer geht es nicht. Kapitel 2 „Im Speicher“ ist geschafft. Weitere Level folgen.`,
+      `Geschafft! ${l.moves} Züge, kürzer geht es nicht. Kapitel 2 „Im Speicher“ ist geschafft.${last ? ' Weitere Level folgen.' : ''}`,
     );
-    await expect(screen(page, 'spiel').getByRole('link', { name: 'Zur Levelwahl' })).toHaveAttribute('href', '#level');
+    await expect(
+      screen(page, 'spiel').getByRole('link', { name: last ? 'Zur Levelwahl' : 'Weiter zu Level 25' }),
+    ).toHaveAttribute('href', last ? '#level' : '#level-25');
+  });
+});
+
+test.describe('Fracht nach Sorte (Kapitel 3)', () => {
+  /** Kapitel 3, so weit es spielbare Level hat */
+  const ZOLLHOF = playable(CHAPTERS, LEVELS.length).find((c) => c.n === 3);
+  const cargo = LEVELS.filter((l) => l.el === 'fracht');
+  const first = cargo[0];
+  const finale = cargo.at(-1);
+  const XMAS = '2026-12-24T00:00:00+01:00';
+  const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)) as [number, number, number];
+
+  test('am 23. Dezember steht Kapitel 3 „Zollhof“ in der Levelwahl, seine Level gehen am 24. Dezember auf', async ({
+    page,
+  }) => {
+    test.skip(!first || !ZOLLHOF, 'Kapitel 3 hat noch keine Level');
+    if (!first || !ZOLLHOF) return;
+    await openGame(page, { hash: '#level', date: '2026-12-23T23:59:00+01:00', store: levelsDone(23) });
+    const heading = page.getByRole('heading', { level: 3, name: `${chapterName(ZOLLHOF)} ${chapterRange(ZOLLHOF)}` });
+    await expect(heading).toBeVisible();
+    await expect(page.getByRole('heading', { level: 3, name: /^Kapitel 3: Zollhof/ })).toHaveCount(1);
+    await expect(page.locator(`#${first.id}`)).toHaveClass(/\blocked\b/);
+    await expect(page.locator(`#${first.id} .badge`)).toHaveText('Geht am 24. Dezember auf');
+  });
+
+  test('am 24. Dezember um 0 Uhr geht Kapitel 3 auf, gespielt wird der Reihe nach', async ({ page }) => {
+    test.skip(!first, 'Kapitel 3 hat noch keine Level');
+    if (!first) return;
+    await openGame(page, { hash: '#level', date: XMAS, store: levelsDone(first.n - 1) });
+    await expect(page.locator(`#${first.id}`)).toHaveClass(/\bopen\b/);
+    await expect(page.locator(`#${first.id}`)).toHaveClass(/\bcur\b/);
+    await expect(page.locator(`#${first.id} .tag`)).toHaveText(/^\d Kisten, \d Sorten, kürzester Weg \d+ Züge$/);
+    // Gespielt wird der Reihe nach: das nächste ist erst nach diesem frei, nicht nach Kalender
+    const second = cargo[1];
+    if (second) await expect(page.locator(`#${second.id} .badge`)).toHaveText('Noch zu');
+  });
+
+  test('das erste Level mit Fracht: Ziele und Kisten in den Farben der Sorten, die Lösung gewinnt', async ({
+    page,
+  }) => {
+    test.skip(!first, 'Kapitel 3 hat noch keine Level');
+    if (!first) return;
+    const errors = watchErrors(page);
+    await openGame(page, { hash: `#${first.id}`, date: XMAS, store: levelsDone(first.n - 1) });
+    await expect(page.getByRole('heading', { level: 2, name: `Level ${first.n}: ${first.title}` })).toBeVisible();
+    // Die Sorten im Level; jede ist auf dem Feld in ihrer Farbe zu sehen
+    const sorts = (['a', 'b', 'c'] as const).flatMap((ch, i) => (first.xsb.includes(ch) ? [i + 1] : []));
+    expect(sorts.length).toBeGreaterThanOrEqual(2);
+    for (const s of sorts)
+      expect(await colourCount(page, '#spiel canvas', rgb(FRACHT.col[s as 1 | 2 | 3]))).toBeGreaterThan(0);
+    await playLurd(page, first.sol);
+    await expect(sign(page)).toHaveText(`Geschafft! ${first.moves} Züge, kürzer geht es nicht.`);
+    expect(errors).toEqual([]);
+  });
+
+  test('das letzte Level schließt Kapitel 3 ab', async ({ page }) => {
+    test.skip(!finale || finale.n !== CHAPTERS.find((c) => c.n === 3)?.to, 'Kapitel 3 ist noch nicht vollständig');
+    if (!finale) return;
+    await openGame(page, { hash: `#${finale.id}`, date: XMAS, store: levelsDone(finale.n - 1) });
+    await playLurd(page, finale.sol);
+    const more = finale.n === LEVELS.length ? ' Weitere Level folgen.' : '';
+    await expect(sign(page)).toHaveText(
+      `Geschafft! ${finale.moves} Züge, kürzer geht es nicht. Kapitel 3 „Zollhof“ ist geschafft.${more}`,
+    );
   });
 });
 

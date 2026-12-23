@@ -1,9 +1,13 @@
 import { describe, expect, it } from 'vitest';
+import { LEVELS } from './levels';
 import { COUNTS, PUZZLES, WORD, solverCheck } from './packs';
+import { CHAPTERS, playable } from './teaser';
 
 describe('Pakete', () => {
-  it('Einführung mit 15 Lektionen, dazu 24 Level', () => {
-    expect(COUNTS).toEqual({ e: 15, l: 24 });
+  it('Einführung mit 15 Lektionen, dazu die Level ganzer Kapitel', () => {
+    expect(COUNTS).toEqual({ e: 15, l: LEVELS.length });
+    expect(COUNTS.l).toBeGreaterThanOrEqual(24);
+    expect(playable(CHAPTERS, COUNTS.l).at(-1)?.to).toBe(CHAPTERS.find((c) => c.to === COUNTS.l)?.to);
     expect(PUZZLES.e.map((p) => p.id).slice(0, 2)).toEqual(['lektion-1', 'lektion-2']);
     expect(PUZZLES.l.map((p) => p.id).slice(0, 2)).toEqual(['level-1', 'level-2']);
     expect(WORD).toEqual({ e: 'Lektion', l: 'Level' });

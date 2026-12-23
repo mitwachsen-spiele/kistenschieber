@@ -32,8 +32,8 @@ describe('gameWorld', () => {
     const w = gameWorld(newGame(L1), 0);
     expect(w).toMatchObject({ r0: 0, r1: 6, c0: 0, c1: 8 });
     expect(w.figs).toEqual([{ x: 5.5, y: 5.5, z: 0, dir: 'j', pose: 'stand', a: 0 }]);
-    expect(w.goals).toEqual([{ r: 3, c: 1 }]);
-    expect(w.crates).toEqual([{ id: 0, x: 5, y: 3, ok: false, mark: null }]);
+    expect(w.goals).toEqual([{ r: 3, c: 1, sort: 0 }]);
+    expect(w.crates).toEqual([{ id: 0, x: 5, y: 3, ok: false, mark: null, sort: 0 }]);
     expect(w.type(0, 0)).toBe('wall');
     expect(w.type(1, 1)).toBe('floor');
     expect(w.type(-1, 0)).toBe('out');
@@ -175,7 +175,7 @@ describe('staticLevelWorld', () => {
   it('Startstellung, Figur steht und schaut zur Kamera, Kiste auf Ziel ist grün', () => {
     const w = staticLevelWorld(L15);
     expect(w.figs).toEqual([{ x: 2.5, y: 1.5, z: 0, dir: 'j', pose: 'stand', a: 0 }]);
-    expect(w.crates.filter((c) => c.ok)).toEqual([{ id: 3, x: 4, y: 5, ok: true, mark: null }]);
+    expect(w.crates.filter((c) => c.ok)).toEqual([{ id: 3, x: 4, y: 5, ok: true, mark: null, sort: 0 }]);
     expect(w.crates).toHaveLength(4);
     expect(w.goals).toHaveLength(4);
     expect(w.arrows).toEqual([]);
