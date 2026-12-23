@@ -25,6 +25,7 @@ export default defineConfig({
         'src/scripts/games/pwa-update.ts',
         'src/scripts/games/pwa-moment.ts',
         'scripts/{bundles,dist,flaky,pwa}.ts',
+        'scripts/levelgen/{generate,optimal,pick}.ts',
       ],
       reporter: [['text', { skipFull: true }], 'text-summary'],
       // Knapp unter dem gemessenen Stand (höchstens 1 Punkt): Sinkt die Abdeckung, fällt das Gate. Steigt sie, die
