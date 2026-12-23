@@ -7,7 +7,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { LEVELS } from '../src/data/games/levels';
 import { LESSONS } from '../src/data/games/lessons';
 import { FRACHT } from '../src/data/games/kaje';
-import { CHAPTERS, chapterName, chapterRange } from '../src/data/games/teaser';
+import { CHAPTERS, chapterName, chapterRange, playable } from '../src/data/games/teaser';
 import { dayText } from '../src/data/games/texts';
 import { colourCount, game, openGame, playLurd, render, stored, violations, watchErrors } from './helpers';
 
@@ -306,7 +306,8 @@ test.describe('Bodenluke und Tor (ab Level 14)', () => {
 });
 
 test.describe('Fracht nach Sorte (Kapitel 3)', () => {
-  const ZOLLHOF = CHAPTERS.find((c) => c.n === 3)!;
+  /** Kapitel 3, so weit es spielbare Level hat */
+  const ZOLLHOF = playable(CHAPTERS, LEVELS.length).find((c) => c.n === 3);
   const cargo = LEVELS.filter((l) => l.el === 'fracht');
   const first = cargo[0];
   const finale = cargo.at(-1);
@@ -316,8 +317,8 @@ test.describe('Fracht nach Sorte (Kapitel 3)', () => {
   test('am 23. Dezember steht Kapitel 3 „Zollhof“ in der Levelwahl, seine Level gehen am 24. Dezember auf', async ({
     page,
   }) => {
-    test.skip(!first, 'Kapitel 3 hat noch keine Level');
-    if (!first) return;
+    test.skip(!first || !ZOLLHOF, 'Kapitel 3 hat noch keine Level');
+    if (!first || !ZOLLHOF) return;
     await openGame(page, { hash: '#level', date: '2026-12-23T23:59:00+01:00', store: levelsDone(23) });
     const heading = page.getByRole('heading', { level: 3, name: `${chapterName(ZOLLHOF)} ${chapterRange(ZOLLHOF)}` });
     await expect(heading).toBeVisible();
@@ -357,7 +358,7 @@ test.describe('Fracht nach Sorte (Kapitel 3)', () => {
   });
 
   test('das letzte Level schließt Kapitel 3 ab', async ({ page }) => {
-    test.skip(!finale || finale.n !== ZOLLHOF.to, 'Kapitel 3 ist noch nicht vollständig');
+    test.skip(!finale || finale.n !== CHAPTERS.find((c) => c.n === 3)?.to, 'Kapitel 3 ist noch nicht vollständig');
     if (!finale) return;
     await openGame(page, { hash: `#${finale.id}`, date: XMAS, store: levelsDone(finale.n - 1) });
     await playLurd(page, finale.sol);
