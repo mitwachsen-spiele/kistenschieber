@@ -165,7 +165,7 @@ jobs:
     name: Browser-Tests – Spiel
     needs: build
     runs-on: ubuntu-latest
-    timeout-minutes: 5 # gemessen etwa 46 s, Regel 4 min, Untergrenze 5
+    timeout-minutes: 6 # gemessen etwa 88 s, Regel 6 min, Untergrenze 5 (seit #73: Kapitel 3)
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
