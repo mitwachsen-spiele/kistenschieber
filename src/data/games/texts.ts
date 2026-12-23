@@ -17,6 +17,7 @@ export const SIGN = {
   gate: 'Die Schranke ist zu. Sie geht auf, solange eine Kiste auf dem Schalter steht.',
   door: 'Das Tor ist zu. Es geht auf, wenn alle Luken voll sind.',
   luke: 'In die offene Luke kann Frauke nicht treten. Schieb eine Kiste hinein.',
+  sort: 'Diese Fracht gehört auf das Ziel in ihrer Farbe.',
   stuck: 'Diese Kiste kommt hier nicht mehr weg. Mit „Zug zurück“ geht es weiter.',
   unsolvable: 'So geht es nicht mehr auf. Mit „Zug zurück“ ein paar Schritte zurück.',
   atStart: 'Ganz am Anfang, weiter zurück geht es nicht.',

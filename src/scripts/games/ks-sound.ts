@@ -3,6 +3,7 @@
 // Schub poltert kurz und hölzern; landet die Kiste auf einem Ziel, rastet sie mit Klick und kleinem Glockenton ein, wenn
 // der Schub zu Ende ist. „Geschafft!“ spielt eine kurze Melodie. Beim Vorspielen der Lösung bleibt es ruhig: nur Einrasten
 // und Melodie. Zug zurück, Neustart, Nochmal, Anstoßen und Tipp sind still.
+import { fits } from '../../lib/games/sokoban/level';
 import type { Game } from '../../lib/games/sokoban/state';
 
 export type SoundId = 'step' | 'push' | 'lock' | 'win';
@@ -65,8 +66,8 @@ export function cues(prev: Game, next: Game, lastStep: number): { readonly cues:
       last = a.t0;
     } else if (a.kind === 'push') {
       if (!next.auto) out.push({ sound: 'push', at: 0 });
-      // Einrasten, wenn die Kiste ankommt
-      if (next.L.goals.has(a.bto)) out.push({ sound: 'lock', at: a.dur / 1000 });
+      // Einrasten, wenn die Kiste auf einem Ziel ihrer Sorte ankommt
+      if (fits(next.L, a.box, a.bto)) out.push({ sound: 'lock', at: a.dur / 1000 });
     }
   }
   // Sieg nur aus einem fertigen Schub, nicht aus „Zug zurück“ auf einen alten Sieg

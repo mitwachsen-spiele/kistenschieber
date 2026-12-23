@@ -1,7 +1,19 @@
 // Suche und Löser: erreichbare Felder, kürzester Laufweg und A* über Schübe. Rein und browser-sicher. Geschlossene
 // Schranken und Tore sind für Figur und Kiste eine Mauer, eine offene Luke nur für die Figur (blockers, pushBlocked in
-// level.ts); eine Kiste in der Luke sackt ein (SUNK) und füllt sie.
-import { D4, type Dir, type Level, SUNK, blockers, nb, openSink, opposite, pushBlocked, solved } from './level';
+// level.ts); eine Kiste in der Luke sackt ein (SUNK) und füllt sie. Fracht mit Sorte zählt nur auf Zielen ihrer Sorte.
+import {
+  D4,
+  type Dir,
+  type Level,
+  SUNK,
+  blockers,
+  liveFor,
+  nb,
+  openSink,
+  opposite,
+  pushBlocked,
+  solved,
+} from './level';
 
 /** Grenze für Tipp und „Lösung zeigen“ (bekannte Stellungen) */
 export const SOLVE_CAP = 60000;
@@ -142,6 +154,9 @@ export function goalDistEach(L: Level): Map<number, number>[] {
 
 const estCache = new WeakMap<Level, (arr: readonly number[]) => number>();
 
+/** Hat das Level Fracht mit Sorte? */
+const sorted_ = (L: Level): boolean => L.boxSort.some((s) => s !== 0);
+
 /**
  * A*-Schätzung, unterschätzt nie: Summe der Zielabstände der Kisten; mit übrigen Kisten oder Luken für jedes Ziel der
  * Abstand der nächsten Kiste, weil nicht jede Kiste ein Ziel braucht. Eingesackte Kisten (SUNK) zählen nicht
@@ -149,7 +164,14 @@ const estCache = new WeakMap<Level, (arr: readonly number[]) => number>();
 function estimator(L: Level): (arr: readonly number[]) => number {
   let est = estCache.get(L);
   if (!est)
-    estCache.set(L, (est = L.spare > 0 || L.sinks.size > 0 ? estimateEach(goalDistEach(L)) : estimate(goalDist(L))));
+    estCache.set(
+      L,
+      (est = sorted_(L)
+        ? estimateSorted(L)
+        : L.spare > 0 || L.sinks.size > 0
+          ? estimateEach(goalDistEach(L))
+          : estimate(goalDist(L))),
+    );
   return est;
 }
 
@@ -177,7 +199,7 @@ export function solveRun(
   const done = (arr: readonly number[]) => solved(L, arr);
   if (done(boxes)) return { result: { done: true }, states: 0, pushes: 0 };
   const est = estimator(L);
-  const best = new Map([[keyOf(boxes, filled, norm(L, boxes, filled, p)), 0]]);
+  const best = new Map([[keyOf(L, boxes, filled, norm(L, boxes, filled, p)), 0]]);
   const heap = new Heap();
   heap.push({ f: est(boxes), g: 0, arr: boxes, fl: filled, p, first: null, goal: false });
   for (let s = heap.pop(); s; s = heap.pop()) {
@@ -190,7 +212,7 @@ export function solveRun(
         if (!next) continue;
         const [na, nf] = next;
         const b = s.arr[bi]!;
-        const key = keyOf(na, nf, norm(L, na, nf, b));
+        const key = keyOf(L, na, nf, norm(L, na, nf, b));
         const g = s.g + 1;
         const known = best.get(key);
         if (known !== undefined && known <= g) continue;
@@ -234,7 +256,7 @@ function pushed(
   const from = nb(L, b, opposite(d));
   const to = nb(L, b, d);
   if (from < 0 || to < 0 || !R.has(from) || !L.inside.has(to) || pushBlocked(L, set, s.fl, to)) return null;
-  if (L.spare <= 0 && !L.live.has(to)) return null;
+  if (L.spare <= 0 && !liveFor(L, bi).has(to)) return null;
   const na = s.arr.slice();
   if (openSink(L, s.fl, to)) {
     na[bi] = SUNK;
@@ -249,6 +271,28 @@ function estimate(gd: ReadonlyMap<number, number>): (arr: readonly number[]) => 
     let s = 0;
     for (const k of arr) {
       const v = gd.get(k);
+      if (v === undefined) return Infinity;
+      s += v;
+    }
+    return s;
+  };
+}
+
+/**
+ * Schätzung für Fracht mit Sorte: Summe der Abstände jeder Kiste zum nächsten Ziel ihrer Sorte (jede Sorte hat so
+ * viele Ziele wie Kisten, ohne Luken und übrige Kisten)
+ */
+function estimateSorted(L: Level): (arr: readonly number[]) => number {
+  const bySort = new Map<number, Map<number, number>>();
+  for (const sort of new Set(L.boxSort)) {
+    const own = [...L.goals].filter((g) => (L.goalSort.get(g) ?? 0) === sort);
+    bySort.set(sort, goalDist({ ...L, goals: new Set(own) }));
+  }
+  const per = L.boxSort.map((sort) => bySort.get(sort)!);
+  return (arr) => {
+    let s = 0;
+    for (let i = 0; i < arr.length; i++) {
+      const v = per[i]!.get(arr[i]!);
       if (v === undefined) return Infinity;
       s += v;
     }
@@ -291,6 +335,8 @@ const sorted = (xs: readonly number[]) =>
     .sort((a, b) => a - b)
     .join(',');
 
-function keyOf(arr: readonly number[], filled: readonly number[], n: number): string {
-  return `${sorted(arr)}|${sorted(filled)}|${n}`;
+/** Schlüssel einer Stellung: Kisten gleicher Sorte sind austauschbar, Kisten verschiedener Sorte nicht */
+function keyOf(L: Level, arr: readonly number[], filled: readonly number[], n: number): string {
+  const tagged = sorted_(L) ? arr.map((k, i) => k * 4 + (L.boxSort[i] ?? 0)) : arr;
+  return `${sorted(tagged)}|${sorted(filled)}|${n}`;
 }

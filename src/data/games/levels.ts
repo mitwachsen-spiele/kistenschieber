@@ -7,8 +7,8 @@
 // `sol` ist eine zugkürzeste Lösung in LURD (Großbuchstabe = Schub), `moves` ihre Länge, `pushes` die Zahl der Schübe.
 import { dayStart } from '../../lib/games/calendar';
 
-/** Spielelement eines Levels: Schranke und Schalter, Bodenluke und Tor, oder beides */
-export type LevelElement = 'schranke' | 'luke' | 'beides';
+/** Spielelement eines Levels: Schranke und Schalter, Bodenluke und Tor, beides, oder Fracht nach Sorte (Kapitel 3) */
+export type LevelElement = 'schranke' | 'luke' | 'beides' | 'fracht';
 
 export interface LevelDef {
   readonly title: string;
