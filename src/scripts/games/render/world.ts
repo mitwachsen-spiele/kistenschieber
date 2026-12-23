@@ -23,6 +23,7 @@ import {
   ARROW_HALO,
   ARROW_SCALE,
   EDGE,
+  FRACHT,
   FRAUKE,
   GOAL,
   INK,
@@ -36,6 +37,7 @@ import {
   WH,
   type GateBox,
   doorBoxes,
+  frachtShape,
   gateBoxes,
 } from '../../../data/games/kaje';
 import { type Blocks, blocksFor, drawBlock } from './blocks';
@@ -161,9 +163,29 @@ function drawContact(x: Ctx, V: View, W: World, cells: readonly Cell[]) {
   }
 }
 
+/** Ziel einer Fracht: Tinte, Farbe der Sorte, weiße Form in der Mitte */
+function drawSortGoal(x: Ctx, V: View, r: number, c: number, sort: 1 | 2 | 3) {
+  const { rim, core, mark } = FRACHT.goal;
+  poly(x, flatPts(V, square(c + 0.5, r + 0.5, rim.half), rim.z), INK);
+  poly(x, flatPts(V, square(c + 0.5, r + 0.5, core.half), core.z), FRACHT.col[sort]);
+  poly(x, flatPts(V, frachtShape(sort, c + 0.5, r + 0.5, mark.half), mark.z), FRACHT.mark);
+}
+
+/** Platte obenauf einer Fracht: Tinte, Farbe der Sorte, dieselbe Form wie auf ihrem Ziel */
+function drawSortPlate(x: Ctx, V: View, bx: number, by: number, sort: 1 | 2 | 3) {
+  const P = FRACHT.plate;
+  const z = K + P.lift;
+  poly(x, flatPts(V, square(bx + 0.5, by + 0.5, P.rim), z), INK);
+  poly(x, flatPts(V, square(bx + 0.5, by + 0.5, P.core), z), FRACHT.col[sort]);
+  poly(x, flatPts(V, frachtShape(sort, bx + 0.5, by + 0.5, P.mark), z), FRACHT.mark);
+}
+
 /** 2. Flaches: Ziele, Schalter und Luken (ohne Schatten), Schatten der Kisten und der Figuren */
 function drawFlat(x: Ctx, V: View, W: World) {
-  for (const g of W.goals) for (const q of GOAL) poly(x, flatPts(V, square(g.c + 0.5, g.r + 0.5, q.half), q.z), q.col);
+  for (const g of W.goals) {
+    if (g.sort) drawSortGoal(x, V, g.r, g.c, g.sort);
+    else for (const q of GOAL) poly(x, flatPts(V, square(g.c + 0.5, g.r + 0.5, q.half), q.z), q.col);
+  }
   for (const p of W.plates) {
     for (const q of PLATE.rim) poly(x, flatPts(V, square(p.c + 0.5, p.r + 0.5, q.half), q.z), q.col);
     const core = PLATE.core;
@@ -247,6 +269,7 @@ function upright(V: View, W: World, im: Blocks, cells: readonly Cell[], objs: Hi
       draw: (x) => {
         drawBlock(x, V, b.ok ? im.crateOk : im.crate, b.x, b.y, 0, K);
         poly(x, flatPts(V, square(b.x + 0.5, b.y + 0.5, K / 2 - 0.01), K), null, EDGE.crate, LINE.edge * V.s);
+        if (b.sort && !b.ok) drawSortPlate(x, V, b.x, b.y, b.sort);
         if (b.mark) poly(x, P, null, MARK[b.mark], LINE.mark * V.s);
       },
     });

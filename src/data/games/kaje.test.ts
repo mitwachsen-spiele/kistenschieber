@@ -14,8 +14,10 @@ import {
   BLOCK_HEIGHT,
   BOLLARD,
   CONFETTI,
+  FRACHT,
   FRAUKE,
   FRAUKE_TEXT,
+  frachtShape,
   GOAL,
   GULL,
   INK,
@@ -166,5 +168,30 @@ describe('Schalter, Schranke, Luke und Tor (wie im Entwurf)', () => {
       expect(open[0]!.h).toBe(0.04);
       expect(open[0]![across ? 'd' : 'w']).toBe(1);
     }
+  });
+});
+
+describe('Fracht nach Sorte', () => {
+  it('Farben aus dem Entwurf: Kaffee, Tee, Gewürze', () => {
+    expect(FRACHT.col).toEqual({ 1: '#8a5a34', 2: '#3f9a3c', 3: '#e0503c' });
+  });
+
+  it('jede Sorte hat ihre eigene Form, nicht nur eine Farbe: Kreis, Raute, Quadrat', () => {
+    expect(FRACHT.shape).toEqual({ 1: 'kreis', 2: 'raute', 3: 'quadrat' });
+    expect(frachtShape(1, 0.5, 0.5, 0.1)).toHaveLength(16);
+    expect(frachtShape(2, 0.5, 0.5, 0.1)).toHaveLength(4);
+    expect(frachtShape(3, 0.5, 0.5, 0.1)).toHaveLength(4);
+    // Raute: Spitzen auf den Achsen; Quadrat: Ecken diagonal
+    expect(frachtShape(2, 0, 0, 0.1)[0]).toEqual([0, -0.125]);
+    const [x, y] = frachtShape(3, 0, 0, 0.1)[0]!;
+    expect(x).toBeCloseTo(-0.085);
+    expect(y).toBeCloseTo(-0.085);
+  });
+
+  it('Maße: Ziel 0,4 / 0,33, Platte auf der Kiste 0,3 / 0,25, kleiner als die Kiste', () => {
+    expect(FRACHT.goal.rim.half).toBe(0.4);
+    expect(FRACHT.goal.core.half).toBe(0.33);
+    expect(FRACHT.plate.rim * 2).toBeLessThan(K);
+    expect(FRACHT.plate.core).toBeLessThan(FRACHT.plate.rim);
   });
 });

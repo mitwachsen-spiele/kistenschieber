@@ -160,7 +160,24 @@ export function parseLevel(xsb: string): Level {
     const own = [...goals].filter((g) => (goalSort.get(g) ?? 0) === sort);
     liveBy.set(sort, pullFrom(size, inside, new Set([...own, ...sinks])));
   }
-  return { W, H, walls, goals, boxes, player, inside, live, plates, gates, sinks, doors, spare, boxSort, goalSort, liveBy };
+  return {
+    W,
+    H,
+    walls,
+    goals,
+    boxes,
+    player,
+    inside,
+    live,
+    plates,
+    gates,
+    sinks,
+    doors,
+    spare,
+    boxSort,
+    goalSort,
+    liveBy,
+  };
 }
 
 /**

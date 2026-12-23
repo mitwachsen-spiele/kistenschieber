@@ -437,3 +437,26 @@ describe('Reinheit', () => {
     expect(JSON.stringify(base)).toBe(before);
   });
 });
+
+describe('Fracht nach Sorte', () => {
+  // Kaffee (a) liegt links, rechts erst das Tee-Ziel (B), dann das Kaffee-Ziel (A); Tee (b) unten
+  const SORTS = '########\n#@a  BA#\n#  b   #\n#      #\n########';
+  const at = (r: number, c: number) => r * 8 + c;
+  const right = (n: number) => Array.from({ length: n }, () => DIRS.right);
+
+  it('Fracht auf ein Ziel einer anderen Sorte: Schild „sort“, kein Sieg', () => {
+    const g = settle(act(newGame(parseLevel(SORTS), { check: false }), right(3), 0));
+    expect(g.boxes[0]).toBe(at(1, 5));
+    expect(g).toMatchObject({ msg: 'sort', won: false });
+    expect(msgKind('sort')).toBe('');
+  });
+
+  it('Fracht auf das Ziel ihrer Sorte: keine Meldung (die Meldung „sort“ hält den Rest der Eingabe an)', () => {
+    const wrong = settle(act(newGame(parseLevel(SORTS), { check: false }), right(4), 0));
+    expect(wrong.boxes[0]).toBe(at(1, 5));
+    const g = settle(act(wrong, right(1), later()));
+    expect(g.boxes[0]).toBe(at(1, 6));
+    expect(g.msg).toBeNull();
+    expect(g.won).toBe(false);
+  });
+});

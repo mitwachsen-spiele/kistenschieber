@@ -1,5 +1,6 @@
 // Stil „An der Kaje“, wörtlich aus dem Entwurf: welche Textur auf welchem Block liegt, Maße, Farben von Zielen,
 // Markierungen, Schatten und Konfetti, die Figur Frauke und der Schmuck (Poller, Möwe).
+import { type Flat, ellipse, square } from '../../lib/games/oblique/geometry';
 import { type Look, type Part, eyes, pair } from '../../lib/games/oblique/models';
 import { type BlockFaces, granit, kai, kiste, klinker, wasser, wasserSeite } from '../../lib/games/oblique/textures';
 
@@ -33,6 +34,37 @@ export const GOAL: readonly { readonly half: number; readonly col: string; reado
   { half: 0.31, col: '#ffd23f', z: 0.006 },
   { half: 0.15, col: INK, z: 0.008 },
 ];
+
+/**
+ * Fracht nach Sorte (Kapitel 3): Farben aus dem Entwurf (Kaffee, Tee, Gewürze). Damit die Sorte nicht nur an der Farbe
+ * hängt, tragen Ziel und Kiste dieselbe weiße Form: Kaffee Kreis, Tee Raute, Gewürze Quadrat.
+ * Ziel: Tinte (halbe Kante 0,4), Farbe (0,33), Form in der Mitte; Kiste: kleine Platte obenauf (Tinte 0,3, Farbe 0,25)
+ * mit derselben Form. Auf dem Ziel ihrer Sorte bleibt die Kiste grün mit Haken, ohne Platte
+ */
+export const FRACHT = {
+  col: { 1: '#8a5a34', 2: '#3f9a3c', 3: '#e0503c' },
+  shape: { 1: 'kreis', 2: 'raute', 3: 'quadrat' },
+  mark: '#ffffff',
+  goal: { rim: { half: 0.4, z: 0.004 }, core: { half: 0.33, z: 0.006 }, mark: { half: 0.13, z: 0.008 } },
+  plate: { rim: 0.3, core: 0.25, mark: 0.11, lift: 0.002 },
+} as const;
+
+/** Sorte 1 bis 3 (0 ist ohne Sorte und sieht aus wie immer) */
+export type FrachtSort = keyof typeof FRACHT.col;
+
+/** Form der Sorte um (cx, cy) mit halber Größe h: Kreis, Raute (etwas größer, damit sie gleich schwer wirkt), Quadrat */
+export function frachtShape(sort: FrachtSort, cx: number, cy: number, h: number): Flat[] {
+  const shape = FRACHT.shape[sort];
+  if (shape === 'kreis') return ellipse(cx, cy, h, h);
+  if (shape === 'quadrat') return square(cx, cy, h * 0.85);
+  const d = h * 1.25;
+  return [
+    [cx, cy - d],
+    [cx + d, cy],
+    [cx, cy + d],
+    [cx - d, cy],
+  ];
+}
 
 /** Warnfarbe von Schalter und Schrankenpfosten: Schalter und Schranke haben dieselbe Farbe */
 export const HAZ = '#f0b429';
