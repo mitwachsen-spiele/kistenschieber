@@ -23,7 +23,8 @@
     "prepare": "git config core.hooksPath .githooks || true",
     "test:e2e": "playwright test",
     "verify:dist": "node scripts/verify-dist.ts",
-    "verify:pwa": "node scripts/verify-pwa.ts"
+    "verify:pwa": "node scripts/verify-pwa.ts",
+    "levels": "node --import ./scripts/levelgen/register.mjs scripts/levelgen/cli.ts"
   },
   "dependencies": {
     "@fontsource/nunito": "^5.3.0",
