@@ -16,7 +16,7 @@ const GAME_CODE = /ks-kistenschieber|serviceWorker/;
 const THREE = /WebGLRenderer|three\.module|webgl/;
 
 export const RULES: Rule[] = [
-  { name: 'Spiel', pages: /^index\.html$/, budget: 74.5 * 1024, forbidden: THREE }, // gemessen 67,7 KB (69367 B, Issue #35)
+  { name: 'Spiel', pages: /^index\.html$/, budget: 84 * 1024, forbidden: THREE }, // gemessen 76,4 KB (78231 B, Issue #73)
   {
     name: 'Nachgeladen vom Kern',
     pages: /^index\.html$/,
